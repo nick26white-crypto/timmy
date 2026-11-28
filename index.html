@@ -123,6 +123,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
 .persona{border:2px solid var(--line);border-radius:16px;padding:14px}.persona b{font:800 21px Rubik,sans-serif;display:block;margin:2px 0}.persona p{margin:4px 0 0}
 .moments li{display:grid;grid-template-columns:5.5em 1fr;gap:8px}.mdate{font-weight:700;color:var(--pink);font-size:14px}
 .hm{display:grid;grid-template-columns:2.6em repeat(6,minmax(0,1fr));gap:3px;align-items:center;margin:8px 0}.hm i{display:block;height:26px;border-radius:5px;background:var(--pink)}.hm .hl{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden}
+.aiok{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:12px 0 4px;font-size:14px;cursor:pointer}.aiok input{width:20px;height:20px;margin-top:2px;accent-color:var(--pink);flex:none}
 .verdict-ai{background:var(--soft);border-radius:14px;padding:14px 16px;font:800 19px/1.3 Rubik,sans-serif;margin-top:14px}
 .lead{font-size:17px;font-weight:600;margin:4px 0 10px}
 .card h3{margin:20px 0 6px;font-size:17px}
@@ -152,7 +153,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
       <h1>Do they love you? 👀</h1>
       <p>Drop your chat. Timmy reads every single message and tells you how much they <i>really</i> care 💯</p>
       <a class="btn" href="#start">Try it now ✨</a>
-      <div class="tiny">🔒 Your chat stays on your phone · Free score · Full report from £1.99</div>
+      <div class="tiny">🔒 Never stored · Free score · Full report from £1.99</div>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="top"><i></i>them 💭</div>
@@ -225,7 +226,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
         <p class="small">or drag it here</p>
       </div>
       <div class="row"><button class="btn ghost" id="sample" type="button">See an example first 👀</button></div>
-      <p class="small" style="text-align:center">🔒 Timmy reads your chat in your browser. Nothing is uploaded unless you ask for the AI-written story, which only uses a short excerpt that's deleted straight after.</p>
+      <p class="small" style="text-align:center">🔒 Timmy reads your chat right here in your browser and never stores it. If you unlock the full report, a short excerpt goes to Timmy's AI writer to write your story, then it's deleted.</p>
       <div class="err" id="err" role="alert"></div>
     </div>
   </div>
@@ -717,25 +718,36 @@ const SAMPLE_AI = { title: 'Thursday Pizza & the Cutie Clause', intro: 'Timmy re
 function aiHTML(ai) {
   return `<p class="lead">${esc(ai.intro)}</p>${ai.sections.map(s => `<h3>${esc(s.emoji)} ${esc(s.heading)}</h3><p>${esc(s.body).replace(/\n+/g, '</p><p>')}</p>`).join('')}<div class="verdict-ai">${esc(ai.verdict)}</div>`;
 }
+let AI_OK = true; try { AI_OK = localStorage.getItem('timmy_aiok') !== '0'; } catch (e) {}
 function aiCard(r) {
   if (r.ai) return aiHTML(r.ai);
-  return `<div id="ai-slot"><p class="lead">Want Timmy to actually <i>write</i> about your chat? ✍️</p>
-    <p>Timmy's AI reads a short excerpt (about 300 messages) and writes your story: your inside jokes, the roles you play, the highs and the wobbles.</p>
-    <p class="small">🔒 To do this, the excerpt is sent to Timmy's AI writer (an open-source model). It's used only to write your report, then deleted. It isn't stored or used to train anything.</p>
-    <div class="row"><button class="btn" id="aiwrite" type="button">Write my story ✍️</button></div><p class="small" id="aierr" role="alert"></p></div>`;
+  if (!unlocked) return `<p class="lead">Timmy's written story about you two: your inside jokes, the roles you actually play, the highs and the wobbles.</p><p>It's personal, it's a bit unhinged and it quotes you back to yourselves. Unlock to read it.</p>`;
+  if (r.aiErr) return `<p>${esc(r.aiErr)}</p><div class="row"><button class="btn" id="aiwrite" type="button">Try again ✍️</button></div>`;
+  if (r.aiOff) return `<p class="lead">You kept this one 100% on your phone 🔒</p><p>Want Timmy to write your story after all? He'll read a short excerpt (about 300 messages), write it, then delete it.</p><div class="row"><button class="btn" id="aiwrite" type="button">Write my story ✍️</button></div>`;
+  return `<p class="lead">Timmy is reading your chat… 👀✍️</p><p class="small">Your story lands here in about 10–20 seconds. Have a scroll while you wait.</p>`;
 }
-async function writeAI(r) {
-  const slot = $('#ai-slot'); if (!slot || !lastMsgs) return;
-  slot.innerHTML = '<p class="lead">Timmy is reading your chat… 👀✍️</p><p class="small">This takes about 10–20 seconds.</p>';
+function paintAI(r) {
+  const el = document.querySelector('#c2 .ai-body'); if (!el || r !== lastR) return;
+  el.innerHTML = aiCard(r);
+  const h = document.querySelector('.ready h1'); if (h) h.textContent = r.title;
+  const b = $('#aiwrite'); if (b) b.onclick = () => { r.aiOff = false; r.aiErr = null; writeAI(r, pendingAI()); };
+}
+function pendingAI() { try { const p = JSON.parse(localStorage.getItem('timmy_pending_ai') || 'null'); return p && Date.now() - p.ts < 2 * 3600e3 ? p : null; } catch (e) { return null; } }
+function stashAI() { if (!AI_OK || !lastMsgs || !lastR || sampleMode) return; try { localStorage.setItem('timmy_pending_ai', JSON.stringify({ excerpt: buildExcerpt(lastMsgs, lastR), facts: buildFacts(lastR), ts: Date.now() })); } catch (e) {} }
+async function writeAI(r, payload) {
+  if (r.ai || r.aiBusy) return;
+  const body = payload ? { excerpt: payload.excerpt, facts: payload.facts } : lastMsgs ? { excerpt: buildExcerpt(lastMsgs, r), facts: buildFacts(r) } : null;
+  if (!body) { r.aiErr = 'Drop your chat in again and Timmy will write your story ✍️'; paintAI(r); return; }
+  if (OWNER) body.owner_code = (() => { try { return localStorage.getItem('timmy_owner_code') || ''; } catch (e) { return ''; } })(); else if (PASS) body.session_id = PASS.sid;
+  r.aiBusy = true; r.aiErr = null; paintAI(r);
   try {
-    const body = { excerpt: buildExcerpt(lastMsgs, r), facts: buildFacts(r) };
-    if (OWNER) body.owner_code = localStorage.getItem('timmy_owner_code') || ''; else if (PASS) body.session_id = PASS.sid;
     const ai = await api('write', body);
     r.ai = ai; if (ai.title) r.title = ai.title;
-    try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
-    showR(r, lastMsgs); setTimeout(() => { const c = document.getElementById('c2'); if (c) c.scrollIntoView({ behavior: smooth() }); }, 50);
-  } catch (e) { slot.innerHTML = aiCard(r); $('#aierr').textContent = e.message; $('#aiwrite').onclick = () => writeAI(r); }
+    try { localStorage.removeItem('timmy_pending_ai'); localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
+  } catch (e) { r.aiErr = e.message; }
+  r.aiBusy = false; paintAI(r);
 }
+function afterUnlock(r, payload) { if (sampleMode || r.ai) return; if (AI_OK) writeAI(r, payload); else { r.aiOff = true; paintAI(r); } }
 
 /* ---------- report ---------- */
 function gauge(sc) {
@@ -761,6 +773,7 @@ function show(msgs, me, them) {
   if (sampleMode) { r.ai = SAMPLE_AI; r.title = SAMPLE_AI.title; }
   try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
   showR(r, msgs);
+  if (unlocked) afterUnlock(r);
 }
 function showR(r, msgs) {
   lastR = r; lastMsgs = msgs; go('report');
@@ -796,12 +809,13 @@ function showR(r, msgs) {
         <p class="small">Timmy's written take on your chat, your ${MODE === 'love' ? 'love language' : 'chat language'}, the moments, green &amp; red flags, texting personalities, the receipts and your next move.</p>
         ${passLive() ? `<button class="btn" id="usepass" type="button">${PASS.unlimited ? 'Unlock with my pass 🎟️' : `Use 1 of my ${PASS.remaining} reports 🎟️`}</button>`
           : `<div class="tiers">${TIERS.map(t => `<button type="button" class="tier${t.best ? ' best' : ''}" data-tier="${t.k}">${t.best ? '<em>Most popular</em>' : ''}<b>${t.n}</b><span class="tp">${t.p}</span><small>${t.d}</small></button>`).join('')}</div>`}
+        <label class="aiok"><input type="checkbox" id="aiok" ${AI_OK ? 'checked' : ''}> <span><b>Include Timmy's AI-written story ✍️</b><br><span class="small">To write it, a short excerpt of your chat (about 300 messages) goes to Timmy's AI writer and is deleted straight after. Untick to keep everything 100% on your phone.</span></span></label>
         <p class="small" id="payerr" role="alert"></p>
         <p class="small">Secure checkout by Stripe. You'll come straight back to your full report.</p>
       </div>
       <div class="paid wrap">
         <div class="card ch" id="c2"><p class="chn">Chapter 2</p><h2>✍️ Timmy's Take</h2>
-          ${aiCard(r)}
+          <div class="ai-body">${aiCard(r)}</div>
         </div>
         <div class="card ch" id="c3"><p class="chn">Chapter 3</p><h2>🔍 The Signs</h2>
           ${chSignsLead(r)}
@@ -840,8 +854,9 @@ function showR(r, msgs) {
   requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
   if (msgs) $('#again').onclick = () => show(msgs, them, me);
   document.querySelectorAll('[data-tier]').forEach(btn => btn.onclick = () => buy(btn.dataset.tier, btn));
-  const aw = $('#aiwrite'); if (aw) aw.onclick = () => writeAI(r);
-  const up = $('#usepass'); if (up) up.onclick = async () => { up.disabled = true; if (await spend()) showR(lastR, lastMsgs); else up.disabled = false; };
+  const aw = $('#aiwrite'); if (aw) aw.onclick = () => { r.aiOff = false; r.aiErr = null; writeAI(r, pendingAI()); };
+  const ok = $('#aiok'); if (ok) ok.onchange = () => { AI_OK = ok.checked; try { localStorage.setItem('timmy_aiok', AI_OK ? '1' : '0'); } catch (e) {} };
+  const up = $('#usepass'); if (up) up.onclick = async () => { up.disabled = true; if (await spend()) { showR(lastR, lastMsgs); afterUnlock(lastR); } else up.disabled = false; };
   $('#card').onclick = async () => { $('#copied').textContent = 'Making your card…'; try { $('#copied').textContent = await shareCard(r); } catch (e) { $('#copied').textContent = 'Couldn\'t make the image on this phone 😕'; } };
   $('#share').onclick = async () => {
     const t = (MODE === 'love' ? `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]}` : `Timmy says ${them.split(' ')[0]} loves me ${r.sc}% ${bn.split(' ')[0]}`) + ` Check yours 👉 ${location.origin}${location.pathname}`;
@@ -880,7 +895,7 @@ async function api(path, body) {
 }
 async function buy(tier, btn) {
   document.querySelectorAll('[data-tier]').forEach(b => b.disabled = true);
-  try { const { url } = await api('checkout', { tier }); location.href = url; }
+  try { const { url } = await api('checkout', { tier }); stashAI(); location.href = url; }
   catch (e) { $('#payerr').textContent = e.message; document.querySelectorAll('[data-tier]').forEach(b => b.disabled = false); }
 }
 async function spend() {
@@ -905,7 +920,7 @@ async function returnFromCheckout() {
   if (sid) {
     try { const st = await api('status?session_id=' + encodeURIComponent(sid)); PASS = { sid, remaining: st.remaining, unlimited: st.unlimited, expires: st.expires }; savePass(); }
     catch (e) { if (saved) showR(saved.r, null); $('#payerr') && ($('#payerr').textContent = e.message); return true; }
-    if (saved) { await spend(); showR(saved.r, null); } else go('start');
+    if (saved) { const okSpend = await spend(); showR(saved.r, null); if (okSpend) afterUnlock(lastR, pendingAI()); } else go('start');
     return true;
   }
   if (saved) { showR(saved.r, null); return true; }
@@ -953,6 +968,7 @@ function setMode(m) { MODE = m; const h = $('#setup-h'); if (h) h.textContent = 
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setMode(c.dataset.mode || 'love')));
 setMode('love');
+try { const p = JSON.parse(localStorage.getItem('timmy_pending_ai') || 'null'); if (p && Date.now() - p.ts > 2 * 3600e3) localStorage.removeItem('timmy_pending_ai'); } catch (e) {}
 ownerLink().then(returnFromCheckout).then(handled => { if (!handled) route(); });
 }
 </script>
