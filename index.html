@@ -203,7 +203,7 @@ function score(msgs, me, them) {
   const trendD = older.length > 30 && recent.length > 15 ? sh(recent) - sh(older) : 0;
   const sig = [
     { k: '☀️ Texts first', v: share(T.first + T.init, M.first + M.init), w: 20 },
-    { k: '⚡ Reply speed', v: share(M.med + .5, T.med + .5), w: 15 },
+    { k: '⚡ Reply speed', v: (T.med < 10 && M.med < 10) ? .5 + (M.med - T.med) / 40 : share(M.med + .5, T.med + .5), w: 15 },
     { k: '❓ Asks about you', v: share(T.q / Math.max(T.texts, 1), M.q / Math.max(M.texts, 1)), w: 15 },
     { k: '📅 Makes plans', v: (T.plan + M.plan) < 3 ? .5 : share(T.plan, M.plan), w: 12 },
     { k: '🥰 Affection', v: (T.aff + M.aff) < 3 ? .5 : share(T.aff, M.aff), w: 13 },
