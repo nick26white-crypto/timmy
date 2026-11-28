@@ -121,6 +121,13 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
 .gate{display:none}
 .lock.locked .gate{display:block;position:absolute;left:0;right:0;top:40px;margin:auto;width:min(420px,92%);z-index:3;background:var(--paper);color:var(--ink);border:3px solid var(--pink);border-radius:22px;padding:22px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.3)}
 .gate .big{font-size:40px;font-weight:800;margin:2px 0}
+.tiers{display:grid;gap:8px;margin:12px 0}
+.tier{display:grid;grid-template-columns:1fr auto;grid-template-areas:'n p' 's p';text-align:left;gap:0 10px;align-items:center;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);padding:10px 14px;cursor:pointer;font:inherit;position:relative;min-height:56px}
+.tier b{grid-area:n;font:700 16px Inter,sans-serif}.tier small{grid-area:s;color:var(--muted);font-size:13px}.tier .tp{grid-area:p;font:800 20px Rubik,sans-serif}
+.tier.best{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 10%,transparent)}
+.tier em{position:absolute;top:-10px;right:12px;background:var(--pink);color:#fff;font:700 11px Inter,sans-serif;font-style:normal;padding:2px 8px;border-radius:999px}
+.tier:hover,.tier:focus-visible{border-color:var(--pink);outline:none}
+.tier[disabled]{opacity:.6;cursor:wait}
 .back{color:#fff;opacity:.85;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:12px}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.phone{height:340px}.steps{grid-template-columns:1fr}.wall{grid-template-columns:1fr}.wall .stack{display:none}}
 @media(max-width:520px){.sig{grid-template-columns:minmax(0,7.2em) minmax(0,1fr) 1.6em;font-size:14px}.vs{grid-template-columns:1fr}}
@@ -234,13 +241,16 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
 <script>
 {
 const PRICE = '£1.99';
-const PAYMENT_LINK = 'https://buy.stripe.com/eVq7sL0rHeY76P97fjgA800';
+const TIERS = [{ k: 'single', n: '1 report', p: '£1.99', d: 'Just this chat' }, { k: 'pack3', n: '3 reports', p: '£3.99', d: 'Crush, ex and bestie', best: true }, { k: 'pass30', n: 'Unlimited, 30 days', p: '£6.99', d: 'One-off, no auto-renew' }];
+let PASS = null; try { PASS = JSON.parse(localStorage.getItem('timmy_pass') || 'null'); } catch (e) {}
+const savePass = () => { try { localStorage.setItem('timmy_pass', JSON.stringify(PASS)); } catch (e) {} };
+const passLive = () => PASS && (PASS.unlimited ? Date.now() < PASS.expires : PASS.remaining > 0);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-let unlocked = location.hash === '#paid';
+let unlocked = false, lastMsgs = null;
 let chat = null, sampleMode = false, lastR = null, MODE = 'love';
 
 /* ---------- zip (no libraries) ---------- */
@@ -442,12 +452,13 @@ function askWho(msgs) {
   $('#out').querySelectorAll('[data-me]').forEach(btn => btn.onclick = () => show(msgs, btn.dataset.me, btn.dataset.me === a ? b : a));
 }
 function show(msgs, me, them) {
+  unlocked = sampleMode;
   const r = score(msgs, me, them); r.E = extras(msgs, me, them); r.title = title(r);
   try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
   showR(r, msgs);
 }
 function showR(r, msgs) {
-  lastR = r; go('report');
+  lastR = r; lastMsgs = msgs; go('report');
   const me = r.me, them = r.them, [bn, bl] = bandOf(r.sc), E = r.E;
   const maxW = Math.max(1, ...E.weeks.map(w => w.me + w.them));
   const pets = arr => arr.length ? arr.map(([p, n]) => `<span class="pill">"${esc(p)}" ×${n}</span>`).join('') : '<span class="small">No pet names yet 👀</span>';
@@ -475,9 +486,11 @@ function showR(r, msgs) {
     </div>
     <div class="lock ${unlocked ? '' : 'locked'}">
       <div class="gate">
-        <div>Unlock all 5 chapters 🔓</div><div class="big">${PRICE}</div>
-        <p class="small">The signs, your love language, the vibe timeline, what you're doing right and your next move. Pay once, no subscription.</p>
-        <a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a>
+        <div style="font-weight:700">Unlock all 5 chapters 🔓</div>
+        <p class="small">The signs, your love language, the vibe timeline, what you're doing right and your next move.</p>
+        ${passLive() ? `<button class="btn" id="usepass" type="button">${PASS.unlimited ? 'Unlock with my pass 🎟️' : `Use 1 of my ${PASS.remaining} reports 🎟️`}</button>`
+          : `<div class="tiers">${TIERS.map(t => `<button type="button" class="tier${t.best ? ' best' : ''}" data-tier="${t.k}">${t.best ? '<em>Most popular</em>' : ''}<b>${t.n}</b><span class="tp">${t.p}</span><small>${t.d}</small></button>`).join('')}</div>`}
+        <p class="small" id="payerr" role="alert"></p>
         <p class="small">Secure checkout by Stripe. You'll come straight back to your full report.</p>
       </div>
       <div class="paid wrap">
@@ -506,6 +519,8 @@ function showR(r, msgs) {
     ${msgs ? '<div class="row"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who\'s who 🔄</button></div>' : ''}`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
   if (msgs) $('#again').onclick = () => show(msgs, them, me);
+  document.querySelectorAll('[data-tier]').forEach(btn => btn.onclick = () => buy(btn.dataset.tier, btn));
+  const up = $('#usepass'); if (up) up.onclick = async () => { up.disabled = true; if (await spend()) showR(lastR, lastMsgs); else up.disabled = false; };
   $('#share').onclick = async () => {
     const t = (MODE === 'love' ? `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]}` : `Timmy says ${them.split(' ')[0]} loves me ${r.sc}% ${bn.split(' ')[0]}`) + ` Check yours 👉 ${location.origin}${location.pathname}`;
     try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied ✅ Paste it in your story.'; } catch (e) { $('#copied').textContent = t; }
@@ -534,6 +549,40 @@ function sampleText() {
 
 
 
+/* ---------- payments (server in /api) ---------- */
+async function api(path, body) {
+  const res = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  let data = {}; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || 'Payments aren\'t available right now. Try again in a bit 🙏');
+  return data;
+}
+async function buy(tier, btn) {
+  document.querySelectorAll('[data-tier]').forEach(b => b.disabled = true);
+  try { const { url } = await api('checkout', { tier }); location.href = url; }
+  catch (e) { $('#payerr').textContent = e.message; document.querySelectorAll('[data-tier]').forEach(b => b.disabled = false); }
+}
+async function spend() {
+  try {
+    const d = await api('use', { session_id: PASS.sid });
+    Object.assign(PASS, { remaining: d.remaining, unlimited: d.unlimited, expires: d.expires }); savePass(); unlocked = true; return true;
+  } catch (e) { const el = $('#payerr'); if (el) el.textContent = e.message; if (/used all|ended/.test(e.message)) { PASS = null; savePass(); } return false; }
+}
+async function returnFromCheckout() {
+  const q = new URLSearchParams(location.search), sid = q.get('session_id');
+  if (!sid && !q.get('cancelled')) return false;
+  history.replaceState(null, '', location.pathname);
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); } catch (e) {}
+  if (saved) { sampleMode = saved.sample; MODE = saved.mode || 'love'; }
+  if (sid) {
+    try { const st = await api('status?session_id=' + encodeURIComponent(sid)); PASS = { sid, remaining: st.remaining, unlimited: st.unlimited, expires: st.expires }; savePass(); }
+    catch (e) { if (saved) showR(saved.r, null); $('#payerr') && ($('#payerr').textContent = e.message); return true; }
+    if (saved) { await spend(); showR(saved.r, null); } else go('start');
+    return true;
+  }
+  if (saved) { showR(saved.r, null); return true; }
+  return false;
+}
+
 /* ---------- views ---------- */
 function go(v) {
   ['land', 'start', 'report'].forEach(k => $('#v-' + k).classList.toggle('on', k === v));
@@ -542,7 +591,6 @@ function route() {
   const h = location.hash;
   if (h === '#start') { go('start'); window.scrollTo({ top: 0 }); }
   else if (/^#c\d$/.test(h) && lastR) { go('report'); }
-  else if (h === '#paid') { unlocked = true; try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; MODE = saved.mode || 'love'; showR(saved.r, null); return; } } catch (e) {} go('start'); }
   else if (!lastR || h === '' || h === '#') { go('land'); }
 }
 addEventListener('hashchange', route);
@@ -576,7 +624,7 @@ function setMode(m) { MODE = m; const h = $('#setup-h'); if (h) h.textContent = 
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setMode(c.dataset.mode || 'love')));
 setMode('love');
-route();
+returnFromCheckout().then(handled => { if (!handled) route(); });
 }
 </script>
 </body>
