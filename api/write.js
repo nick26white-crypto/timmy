@@ -1,6 +1,6 @@
 // POST /api/write  { session_id | owner_code, facts, excerpt }  ->  { title, intro, sections:[{emoji,heading,body}], verdict }
 // Writes the personal part of the report with an open-source model through any OpenAI-compatible host.
-// Env on Vercel: AI_API_KEY (required), AI_BASE_URL (default Groq), AI_MODEL (default Llama 3.3 70B).
+// Env: AI_API_KEY (required), AI_BASE_URL (default Groq), AI_MODEL (optional; otherwise the best available open-source model is picked).
 // Nothing is stored or logged: the excerpt goes to the model and the answer comes straight back.
 import { validSid, passStatus, stripe, send, env } from './_stripe.js';
 
@@ -18,6 +18,47 @@ Rules:
 - Be honest: if the signs are weak, say so kindly. Don't flatter.
 Return ONLY JSON: {"title": "a witty report title using their in-jokes, max 9 words", "intro": "2-3 sentence hook", "sections": [{"emoji": "one emoji", "heading": "short punchy heading", "body": "90-140 words"}], "verdict": "one punchy closing line"}.
 Write exactly 4 sections, in this spirit: decoding their private language; the roles you each think you play vs the roles you actually play; how the vibe has changed over time (the highs and the wobbles); the moment(s) that sum this chat up.`;
+
+
+// Open-source models, best first. Hosts retire model names, so if the preferred one is gone
+// we ask the host which models this key can use and take the best match.
+const PREFERRED = ['meta-llama/llama-4-maverick-17b-128e-instruct', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
+let chosenModel = null;
+async function pickModel(base, key) {
+  const r = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${key}` } });
+  const d = await r.json().catch(() => ({}));
+  const ids = (d.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|playai|compound|embed|vision-only/i.test(id));
+  return PREFERRED.find(m => ids.includes(m)) || ids.find(id => /llama|gpt-oss|qwen|mistral|gemma|deepseek|kimi/i.test(id)) || ids[0] || null;
+}
+async function call(base, key, model, messages, json) {
+  const r = await fetch(`${base}/chat/completions`, {
+    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, temperature: 0.8, max_tokens: 1600, messages, ...(json ? { response_format: { type: 'json_object' } } : {}) })
+  });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, d };
+}
+async function complete(base, key, messages) {
+  let model = chosenModel || env('AI_MODEL') || PREFERRED[0];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let r = await call(base, key, model, messages, true);
+    if (!r.ok && /response_format|json/i.test(r.d?.error?.message || '')) r = await call(base, key, model, messages, false);
+    if (r.ok) { chosenModel = model; return { content: r.d.choices?.[0]?.message?.content || '', model }; }
+    const msg = r.d?.error?.message || 'AI error';
+    if (/model|not found|does not exist|decommission|deprecat/i.test(msg) || r.status === 404) {
+      const next = await pickModel(base, key);
+      if (next && next !== model) { model = next; chosenModel = null; continue; }
+    }
+    throw Object.assign(new Error(msg), { status: 502 });
+  }
+  throw Object.assign(new Error('No AI model available right now.'), { status: 502 });
+}
+function parseJSON(text) {
+  const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  try { return JSON.parse(t); } catch (e) {}
+  const m = t.match(/\{[\s\S]*\}/); if (m) { try { return JSON.parse(m[0]); } catch (e) {} }
+  return null;
+}
 
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 
@@ -47,21 +88,12 @@ export default async function handler(req, res) {
   try {
     if (!(await entitled(body))) return send(res, 402, { error: 'Unlock the report first 🔓' });
     const base = (env('AI_BASE_URL') || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
-    const r = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: env('AI_MODEL') || 'llama-3.3-70b-versatile',
-        temperature: 0.8, max_tokens: 1400,
-        response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS:\n${facts}\n\nCHAT EXCERPT (oldest first):\n${excerpt}` }]
-      })
-    });
-    const data = await r.json();
-    if (!r.ok) throw Object.assign(new Error(data?.error?.message || 'AI error'), { status: 502 });
-    let out; try { out = JSON.parse(data.choices[0].message.content); } catch (e) { throw Object.assign(new Error('Timmy lost his train of thought. Try again 🙏'), { status: 502 }); }
+    const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS:\n${facts}\n\nCHAT EXCERPT (oldest first):\n${excerpt}` }];
+    let { content, model } = await complete(base, key, messages);
+    let out = parseJSON(content);
+    if (!out) throw Object.assign(new Error('Timmy lost his train of thought. Try again 🙏'), { status: 502 });
     const sections = Array.isArray(out.sections) ? out.sections.slice(0, 5).map(s => ({ emoji: clean(s.emoji, 8), heading: clean(s.heading, 90), body: clean(s.body, 1400) })) : [];
-    send(res, 200, { title: clean(out.title, 90), intro: clean(out.intro, 600), sections, verdict: clean(out.verdict, 240) });
+    send(res, 200, { title: clean(out.title, 90), intro: clean(out.intro, 600), sections, verdict: clean(out.verdict, 240), model });
   } catch (e) {
     send(res, e.status || 500, { error: e.message });
   }
