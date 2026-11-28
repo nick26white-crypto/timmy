@@ -101,7 +101,7 @@ footer .legal{max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,2
 .gauge{width:min(320px,100%);display:block;margin:6px auto 0;color:var(--ink)}
 .band-name{font:800 clamp(26px,5vw,34px)/1.1 Rubik,sans-serif;margin:6px 0}
 .trend{display:inline-block;border-radius:999px;padding:4px 12px;background:var(--soft);font-weight:600;font-size:14px;margin:6px 0 12px}
-.sig{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.sig{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:12px 0;font-size:15px}.sig small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}.sig span:last-child{font-weight:700;white-space:nowrap;text-align:right}
 .meter{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--pink),var(--butter));border-radius:6px}
 .meter b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--muted);opacity:.5}
@@ -138,7 +138,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
 .tier[disabled]{opacity:.6;cursor:wait}
 .back{color:#fff;opacity:.85;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:12px}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.phone{height:340px}.steps{grid-template-columns:1fr}.wall{grid-template-columns:1fr}.wall .stack{display:none}}
-@media(max-width:520px){.sig{grid-template-columns:minmax(0,7.2em) minmax(0,1fr) 1.6em;font-size:14px}.vs{grid-template-columns:1fr}}
+@media(max-width:520px){.sig{grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;font-size:14px}.vs{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.needle{transition:transform 1.2s cubic-bezier(.2,1.4,.4,1)}}
 </style>
 </head>
@@ -366,7 +366,23 @@ function score(msgs, me, them) {
   let sc = 100 * (.45 * rel + .55 * abs);
   sc = Math.round(clamp(sc, 4, 98));
   const trend = trendD > .05 ? '📈 Warming up lately' : trendD < -.05 ? '📉 Cooling off lately' : '➡️ Steady lately';
-  return { sc, sig, trend, trendD, M, T, me, them, n: two.length };
+  // How strongly THEY show each sign, on its own terms (not compared with you)
+  const pct = x => Math.round(x * 100), every = (a, b) => a ? Math.max(1, Math.round(b / a)) : 0;
+  const tRecent = recent.filter(m => m.w === them).length / 14;
+  const olderDays = Math.max(1, (cut - two[0].t) / 864e5), tOlder = older.filter(m => m.w === them).length / olderDays;
+  const ratio = tOlder > 0 && recent.length > 15 ? tRecent / tOlder : 1;
+  const months = Math.max(spanDays / 30, 1), planPM = T.plan / months;
+  const absSigs = [
+    { k: '☀️ Texts first', v: clamp(T.first / Math.max(totalDays, 1) / .5, 0, 1), d: `Sends the first text on ${pct(T.first / Math.max(totalDays, 1))}% of days` },
+    { k: '⚡ Reply speed', v: clamp(1 - Math.log10(Math.max(T.med, 1)) / Math.log10(480), 0, 1), d: `Usually replies in ${T.med < 1 ? 'under a minute' : T.med < 90 ? Math.round(T.med) + ' min' : (T.med / 60).toFixed(1) + ' hours'}` },
+    { k: '❓ Asks about you', v: clamp(T.q / Math.max(T.texts, 1) / .12, 0, 1), d: T.q ? `Asks a question in 1 of every ${every(T.q, T.texts)} texts` : 'Hardly ever asks you anything' },
+    { k: '📅 Makes plans', v: clamp(planPM / 6, 0, 1), d: planPM >= 1 ? `Suggests plans about ${Math.round(planPM)} times a month` : planPM > 0 ? 'Suggests plans now and then' : 'Hasn\'t suggested any plans yet' },
+    { k: '🥰 Affection', v: clamp(T.aff / Math.max(T.texts, 1) / .15, 0, 1), d: T.aff ? `Something sweet in 1 of every ${every(T.aff, T.texts)} texts` : 'Not big on hearts or sweet talk' },
+    { k: '📝 Effort', v: clamp((T.avgw - 2) / 8, 0, 1), d: `${T.avgw.toFixed(1)} words per text on average` },
+    { k: '💬 Shows up', v: clamp(T.daysN / spanDays / .9, 0, 1), d: `Texts you on ${pct(Math.min(1, T.daysN / spanDays))}% of days` },
+    { k: '📈 Recent vibe', v: clamp(.6 + (ratio - 1) * .6, 0, 1), d: ratio > 1.1 ? `Texting ${pct(ratio - 1)}% more than usual lately` : ratio < .9 ? `Texting ${pct(1 - ratio)}% less than usual lately` : 'Same energy as usual lately' }
+  ];
+  return { sc, sig, abs: absSigs, trend, trendD, M, T, me, them, n: two.length };
 }
 function bandOf(sc) {
   if (MODE !== 'love') {
@@ -521,9 +537,10 @@ const fmtN = n => Number(n).toLocaleString('en-GB');
 const dShort = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const nightTime = mn => `${Math.floor(mn / 60) || 12}:${String(mn % 60).padStart(2, '0')}am`;
 const q = s => `“${esc(s)}”`;
+const signDot = v => v >= .6 ? '🟢' : v >= .35 ? '🟡' : '🔴';
 function chSignsLead(r) {
-  const s = [...r.sig].sort((a, b) => b.v - a.v), best = s[0], worst = s[s.length - 1];
-  return `<p class="lead">Biggest green flag: <b>${best.k}</b> 🟢 ${worst.v < .45 ? `The one to keep an eye on: <b>${worst.k}</b>.` : 'Honestly? No red flags in sight.'}</p>`;
+  const s = [...(r.abs || r.sig)].sort((a, b) => b.v - a.v), best = s[0], worst = s[s.length - 1];
+  return `<p class="lead">Strongest sign: <b>${best.k}</b> ${signDot(best.v)} ${worst.v < .45 ? `Weakest: <b>${worst.k}</b> ${signDot(worst.v)}` : 'No weak spots. Honestly? Rare 💚'}</p>`;
 }
 function chLanguage(r) {
   const D = r.D, M = D.p[r.me], T = D.p[r.them], th = esc(r.them.split(' ')[0]), love = MODE === 'love';
@@ -819,8 +836,8 @@ function showR(r, msgs) {
         </div>
         <div class="card ch" id="c3"><p class="chn">Chapter 3</p><h2>🔍 The Signs</h2>
           ${chSignsLead(r)}
-          <p class="small">Middle line = they match you. Further right = they put in more than you.</p>
-          ${r.sig.map(s => `<div class="sig"><span>${s.k}</span><div class="meter"><i style="width:${Math.round(s.v * 100)}%"></i><b></b></div><span>${s.v >= .58 ? '🟢' : s.v >= .42 ? '🟡' : '🔴'}</span></div>`).join('')}
+          <p class="small">How strongly ${esc(them.split(' ')[0])} shows each sign, scored out of 10. This is all about them, not compared with you.</p>
+          ${(r.abs || r.sig).map(s => `<div class="sig"><span>${s.k}${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><div class="meter"><i style="width:${Math.max(4, Math.round(s.v * 100))}%"></i></div><span>${signDot(s.v)} ${Math.round(s.v * 10)}</span></div>`).join('')}
           <p class="small">They usually reply in ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. You reply in ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
         </div>
         <div class="card ch" id="c4"><p class="chn">Chapter 4</p><h2>🗣️ ${chName()}</h2>
