@@ -114,7 +114,7 @@ footer{max-width:720px;margin:0 auto;color:#d5d8ff;font-size:13px;padding:28px 1
 <script>
 {
 const PRICE = '£1.99';
-const PAYMENT_LINK = ''; // Stripe Payment Link; set its success URL to this page + #paid. Empty = demo mode.
+const PAYMENT_LINK = 'https://buy.stripe.com/eVq7sL0rHeY76P97fjgA800'; // Stripe Payment Link; set its success URL to this page + #paid. Empty = demo mode.
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -191,7 +191,7 @@ function stats(msgs, me, them) {
   });
   if (run >= 5 && two.length) S[two[two.length - 1].w].runs5++;
   Object.values(byDay).forEach(w => S[w].first++);
-  [me, them].forEach(p => { const s = S[p]; s.med = med(s.rt); s.avgw = s.texts ? s.words / s.texts : 0; });
+  [me, them].forEach(p => { const s = S[p]; s.med = med(s.rt); s.avgw = s.texts ? s.words / s.texts : 0; s.daysN = s.days.size; delete s.days; delete s.rt; });
   return { S, two, totalDays: Object.keys(byDay).length };
 }
 const share = (a, b) => (a + b) > 0 ? a / (a + b) : .5;
@@ -233,7 +233,7 @@ function wins(r) {
   if (M.plan >= 2) out.push('📅 You suggest plans instead of just texting forever.');
   if (M.aff >= 3) out.push('🥰 You\'re not afraid to show you like them.');
   if (M.avgw >= 6) out.push('📝 You give proper replies, not just "haha" and "lol".');
-  if (M.days.size >= 5) out.push('📆 You show up consistently.');
+  if (M.daysN >= 5) out.push('📆 You show up consistently.');
   if (!out.length) out.push('💪 You put yourself out there. That takes guts.');
   return out.slice(0, 3);
 }
@@ -267,7 +267,12 @@ function askWho(msgs) {
   $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function show(msgs, me, them) {
-  const r = score(msgs, me, them), [bn, bl] = bandOf(r.sc);
+  const r = score(msgs, me, them);
+  try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode })); } catch (e) {}
+  showR(r, msgs);
+}
+function showR(r, msgs) {
+  const me = r.me, them = r.them, [bn, bl] = bandOf(r.sc);
   $('#out').innerHTML = `
     <div class="card score">
       ${sampleMode ? '<p class="small">Example chat with made-up people.</p>' : ''}
@@ -284,7 +289,7 @@ function show(msgs, me, them) {
       <div class="gate">
         <div>Unlock the full read 🔓</div><div class="big">${PRICE}</div>
         <p class="small">See exactly what's working and what's not, what you're doing right, and what to do next. Pay once, no subscription.</p>
-        ${PAYMENT_LINK ? `<a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a><p class="small">After paying, drop your chat again on the page you land on.</p>`
+        ${PAYMENT_LINK ? `<a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a><p class="small">Secure checkout by Stripe. You'll come straight back here with your full read unlocked.</p>`
           : `<button class="btn" id="unlock" type="button">Unlock (demo: free) 🔓</button><p class="small">Payments aren't switched on yet.</p>`}
       </div>
       <div class="paid wrap">
@@ -299,8 +304,8 @@ function show(msgs, me, them) {
     </div>
     <div class="row" style="justify-content:center"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who's who 🔄</button></div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
-  const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; show(msgs, me, them); };
-  $('#again').onclick = () => show(msgs, them, me);
+  const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; showR(r, msgs); };
+  if (msgs) $('#again').onclick = () => show(msgs, them, me); else $('#again').remove();
   $('#share').onclick = async () => {
     const t = `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]} Check yours 👉 ${location.origin}${location.pathname}`;
     try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied ✅ Paste it in your story.'; } catch (e) { $('#copied').textContent = t; }
@@ -343,6 +348,7 @@ const dz = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+if (unlocked) { try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; showR(saved.r, null); } } catch (e) {} }
 }
 </script>
 </body>
