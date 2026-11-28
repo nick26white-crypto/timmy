@@ -212,9 +212,18 @@ function score(msgs, me, them) {
     { k: '📈 Recent vibe', v: clamp(.5 + trendD * 2.5, 0, 1), w: 5 }
   ];
   const raw = sig.reduce((a, s) => a + s.v * s.w, 0) / sig.reduce((a, s) => a + s.w, 0);
-  let sc = 70 + (raw - .5) * 150;
-  if (T.med > 240) sc -= 10;
-  if (T.first / Math.max(totalDays, 1) < .15) sc -= 8;
+  // relative: are they matching (or out-doing) you?  absolute: are their signals strong in their own right?
+  const rel = clamp(.75 + (raw - .5) * 2.5, 0, 1);
+  const spanDays = Math.max(1, Math.round((end - two[0].t) / 864e5) + 1);
+  const absParts = [
+    [clamp(T.daysN / spanDays / .8, 0, 1), 25],                                   // shows up most days
+    [clamp(1 - Math.log10(Math.max(T.med, 1)) / Math.log10(480), 0, 1), 25],       // replies fast (1 min → 1, 8 h → 0)
+    [clamp(T.first / Math.max(totalDays, 1) / .35, 0, 1), 20],                     // starts conversations
+    [clamp(T.aff / Math.max(T.texts, 1) / .12, 0, 1), 15],                         // affection rate
+    [clamp(T.q / Math.max(T.texts, 1) / .06, 0, 1), 15]                            // curiosity rate
+  ];
+  const abs = absParts.reduce((a, [v, w]) => a + v * w, 0) / absParts.reduce((a, [, w]) => a + w, 0);
+  let sc = 100 * (.45 * rel + .55 * abs);
   sc = Math.round(clamp(sc, 4, 98));
   const trend = trendD > .05 ? '📈 Warming up lately' : trendD < -.05 ? '📉 Cooling off lately' : '➡️ Steady lately';
   return { sc, sig, trend, trendD, M, T, me, them, n: two.length };
