@@ -251,6 +251,8 @@ const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 let unlocked = false, lastMsgs = null;
+const OWNER_HASH = '1f8658feea51d964659af64a07512aa313e87fd57f9ec767de1d309c54143bed';
+let OWNER = false; try { OWNER = localStorage.getItem('timmy_owner') === OWNER_HASH; } catch (e) {}
 let chat = null, sampleMode = false, lastR = null, MODE = 'love';
 
 /* ---------- zip (no libraries) ---------- */
@@ -452,7 +454,7 @@ function askWho(msgs) {
   $('#out').querySelectorAll('[data-me]').forEach(btn => btn.onclick = () => show(msgs, btn.dataset.me, btn.dataset.me === a ? b : a));
 }
 function show(msgs, me, them) {
-  unlocked = sampleMode;
+  unlocked = sampleMode || OWNER;
   const r = score(msgs, me, them); r.E = extras(msgs, me, them); r.title = title(r);
   try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
   showR(r, msgs);
@@ -567,6 +569,13 @@ async function spend() {
     Object.assign(PASS, { remaining: d.remaining, unlimited: d.unlimited, expires: d.expires }); savePass(); unlocked = true; return true;
   } catch (e) { const el = $('#payerr'); if (el) el.textContent = e.message; if (/used all|ended/.test(e.message)) { PASS = null; savePass(); } return false; }
 }
+async function ownerLink() {
+  const code = new URLSearchParams(location.search).get('owner'); if (!code || !crypto.subtle) return;
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (hex === OWNER_HASH) { OWNER = true; try { localStorage.setItem('timmy_owner', hex); } catch (e) {} }
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 async function returnFromCheckout() {
   const q = new URLSearchParams(location.search), sid = q.get('session_id');
   if (!sid && !q.get('cancelled')) return false;
@@ -624,7 +633,7 @@ function setMode(m) { MODE = m; const h = $('#setup-h'); if (h) h.textContent = 
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setMode(c.dataset.mode || 'love')));
 setMode('love');
-returnFromCheckout().then(handled => { if (!handled) route(); });
+ownerLink().then(returnFromCheckout).then(handled => { if (!handled) route(); });
 }
 </script>
 </body>
