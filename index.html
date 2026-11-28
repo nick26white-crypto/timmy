@@ -323,8 +323,10 @@ function stats(msgs, me, them) {
   two.forEach((m, i) => {
     const s = S[m.w], x = m.x.trim(), prev = two[i - 1];
     s.n++; s.days.add(m.t.toDateString());
-    (byDay[m.t.toDateString()] = byDay[m.t.toDateString()] || m.w);
-    if (!prev || m.t - prev.t >= 144e5) s.init++;
+    // a slow reply isn't "texting first": only count it if they're starting fresh (after their own message, or a long silence)
+    const gap = prev ? m.t - prev.t : Infinity, fresh = !prev || prev.w === m.w;
+    if (!byDay[m.t.toDateString()] && (fresh || gap >= 8 * 36e5)) byDay[m.t.toDateString()] = m.w;
+    if (gap >= 144e5 && (fresh || gap >= 432e5)) s.init++;
     if (prev && prev.w !== m.w) { const dt = (m.t - prev.t) / 6e4; if (dt >= 0 && dt < 720) s.rt.push(dt); }
     if (prev && prev.w === m.w) run++; else { if (prev && run >= 5) S[prev.w].runs5++; run = 1; }
     if (SYS.test(x)) return;
@@ -384,7 +386,10 @@ function score(msgs, me, them) {
     { k: '💬 Shows up', v: clamp(T.daysN / spanDays / .9, 0, 1), d: `Texts you on ${pct(Math.min(1, T.daysN / spanDays))}% of days` },
     { k: '📈 Recent vibe', v: clamp(.6 + (ratio - 1) * .6, 0, 1), d: ratio > 1.1 ? `Texting ${pct(ratio - 1)}% more than usual lately` : ratio < .9 ? `Texting ${pct(1 - ratio)}% less than usual lately` : 'Same energy as usual lately' }
   ];
-  return { sc, sig, abs: absSigs, trend, trendD, M, T, me, them, n: two.length };
+  // someone who mostly texts after midnight isn't "obsessed", they're a 2am texter
+  const lateShare = two.filter(m => m.w === them && m.t.getHours() < 5).length / Math.max(T.n, 1);
+  if (lateShare > .5) sc = Math.round(clamp(sc - 45, 4, 98)); else if (lateShare > .3) sc = Math.round(clamp(sc - 20, 4, 98));
+  return { sc, sig, abs: absSigs, trend, trendD, M, T, me, them, n: two.length, lateShare };
 }
 function bandOf(sc) {
   if (MODE !== 'love') {
@@ -630,6 +635,7 @@ function flags(r) {
   if (D.run.w === r.them && D.run.n >= 8 || T.runs5 >= 3) g.push(`Double-texts you. Not playing it cool, and that's cute.`);
   if (T.plan >= 3) g.push(`Actually makes plans with you (${fmtN(T.plan)} times).`);
   if (r.E.petTop.them[0] && r.E.petTop.them[0][1] >= 10) g.push(`Has a nickname for you and uses it constantly.`);
+  if (r.lateShare > .3) red.push(`Mostly texts you after midnight (${Math.round(r.lateShare * 100)}% of their messages) 🌙 Daytime effort counts for more.`);
   if (X.slowPct[r.them] >= 25) red.push(`Leaves you on read for 3h+ about ${X.slowPct[r.them]}% of the time in the daytime.`);
   if (sh('Texts first') < .35) red.push(`Rarely starts the conversation. You're doing the heavy lifting.`);
   if (T.avgw < 3.5 && M.avgw > 6) red.push(`Dry replies alert 🏜️ Their texts are way shorter than yours.`);
