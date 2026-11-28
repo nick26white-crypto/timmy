@@ -86,6 +86,7 @@ footer .legal{max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,2
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .err{color:#d6284f;font-weight:600;margin-top:10px}
 .hide{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seg button{min-height:48px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;padding:6px}.seg button[aria-checked=true]{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 12%,transparent)}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .pick button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 19px Rubik,sans-serif;cursor:pointer}
 .pick button:hover,.pick button:focus-visible{border-color:var(--pink);outline:none}
@@ -152,7 +153,8 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
     <div class="chips">
       <a class="chip" href="#start">💘 Your crush</a><a class="chip" href="#start">🫠 The situationship</a><a class="chip" href="#start">🗣️ Talking stage</a>
       <a class="chip" href="#start">💍 Your partner</a><a class="chip" href="#start">👀 The ex</a><a class="chip" href="#start">🍸 That one from the party</a>
-      <a class="chip" href="#start">📱 Dating app match</a><a class="chip" href="#start">🫶 Your bestie</a>
+      <a class="chip" href="#start">📱 Dating app match</a><a class="chip" href="#start" data-mode="friend">🫶 Your bestie</a>
+      <a class="chip" href="#start" data-mode="family">👨‍👩‍👧 Mum or Dad</a><a class="chip" href="#start" data-mode="family">👦 Your brother</a><a class="chip" href="#start" data-mode="family">👧 Your sister</a>
     </div>
   </div></section>
 
@@ -201,6 +203,8 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
         <li>Scroll down and tap <b>Export chat</b>, then <b>Without media</b>.</li>
         <li>Save it to Files, then add it below.</li>
       </ol>
+      <p style="font-weight:600;margin:14px 0 6px">Who's the chat with?</p>
+      <div class="seg" id="seg" role="radiogroup"><button type="button" data-m="love" role="radio">💘 Love interest</button><button type="button" data-m="friend" role="radio">🫶 Friend</button><button type="button" data-m="family" role="radio">👨‍👩‍👧 Family</button></div>
       <div class="drop" id="drop">
         <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip" class="hide">
         <div class="row"><label for="file" class="btn" tabindex="0" id="pick">Choose file 📁</label></div>
@@ -237,7 +241,7 @@ const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 let unlocked = location.hash === '#paid';
-let chat = null, sampleMode = false, lastR = null;
+let chat = null, sampleMode = false, lastR = null, MODE = 'love';
 
 /* ---------- zip (no libraries) ---------- */
 async function readZip(buf) {
@@ -345,6 +349,12 @@ function score(msgs, me, them) {
   return { sc, sig, trend, trendD, M, T, me, them, n: two.length };
 }
 function bandOf(sc) {
+  if (MODE !== 'love') {
+    if (sc >= 82) return ['🥹 Your biggest fan', 'They love you loads, and it shows in every text.'];
+    if (sc >= 62) return ['😊 Super close', 'Solid bond. They show up for you.'];
+    if (sc >= 40) return ['🤷 Could be closer', 'The love\'s there, the texting just isn\'t always.'];
+    return ['🧊 A bit distant rn', 'Not much back-and-forth lately. That can change with one message.'];
+  }
   if (sc >= 82) return ['😍 Obsessed with you', 'They are SO into you. The signs are everywhere.'];
   if (sc >= 62) return ['🥰 Into you', 'The interest is real. They match your energy.'];
   if (sc >= 40) return ['🤔 Mixed signals', 'Some green flags, some "hmm". Could go either way.'];
@@ -353,10 +363,10 @@ function bandOf(sc) {
 function wins(r) {
   const M = r.M, T = r.T, out = [];
   if (M.q / Math.max(M.texts, 1) >= .05) out.push('❓ You ask them stuff, so they know you\'re actually interested in them.');
-  if (M.runs5 <= Math.max(2, T.runs5)) out.push('🧘 You don\'t flood the chat. Calm energy is attractive.');
+  if (M.runs5 <= Math.max(2, T.runs5)) out.push(MODE === 'love' ? '🧘 You don\'t flood the chat. Calm energy is attractive.' : '🧘 You don\'t flood the chat. You keep it easy.');
   const ms = M.n / (M.n + T.n); if (ms > .4 && ms < .6) out.push('⚖️ You match their energy. Not too much, not too little.');
-  if (M.plan >= 2) out.push('📅 You suggest plans instead of just texting forever.');
-  if (M.aff >= 3) out.push('🥰 You\'re not afraid to show you like them.');
+  if (M.plan >= 2) out.push(MODE === 'love' ? '📅 You suggest plans instead of just texting forever.' : '📅 You make plans to actually see them.');
+  if (M.aff >= 3) out.push(MODE === 'love' ? '🥰 You\'re not afraid to show you like them.' : '🥰 You\'re not afraid to show you care.');
   if (M.avgw >= 6) out.push('📝 You give proper replies, not just "haha" and "lol".');
   if (M.daysN >= 5) out.push('📆 You show up consistently.');
   if (!out.length) out.push('💪 You put yourself out there. That takes guts.');
@@ -364,6 +374,16 @@ function wins(r) {
 }
 function steps(r) {
   const sc = r.sc, M = r.M, T = r.T, out = [];
+  if (MODE !== 'love') {
+    const fam = MODE === 'family';
+    if (sc >= 82) { out.push(fam ? '🫶 Tell them you appreciate them. They\'re clearly invested in you.' : '🫶 Tell them they\'re a top-tier friend. They\'ve earned it.'); out.push('📸 Make a memory: plan something just the two of you.'); }
+    else if (sc >= 62) { out.push(fam ? '📞 Swap a few texts for a call this week. It hits different.' : '🍕 Turn the texts into a hangout. Pick a day.'); }
+    else if (sc >= 40) { out.push('💬 Send something low-pressure: a meme, a memory, a "saw this and thought of you".'); out.push(fam ? '📅 Put a regular call in the diary. Consistency beats big gestures.' : '📅 Suggest one easy plan and see what they say.'); }
+    else { out.push('👋 Reach out first with something light. No guilt trip, just "hey, miss you".'); out.push(fam ? '🧠 Family texting is often just quieter. One call can say more than 100 texts.' : '🤝 Friendships drift. One message can fix that, and if it doesn\'t, that\'s okay too.'); }
+    if (r.trendD < -.05 && sc >= 40) out.push('📉 They\'ve been quieter lately. Check in and see if they\'re okay.');
+    out.push('💬 Tell them how you feel. Nobody ever regretted saying "love you" 💚');
+    return out.slice(0, 4);
+  }
   if (sc >= 82) { out.push('📅 Stop analysing and make a plan. Pick a day and a place and ask them.'); out.push('😌 You can relax. You don\'t need to overthink every text.'); }
   else if (sc >= 62) { out.push('📅 Suggest something specific ("drinks Thursday?"). Their answer tells you more than any score.'); if (T.plan > M.plan) out.push('🙌 They keep suggesting plans. Say yes and lock one in.'); }
   else if (sc >= 40) { out.push('🎯 Make one clear plan. If they say yes or offer another day, game on. If they dodge it twice, that\'s your answer.'); out.push('⏸️ Match their pace. Reply when you want to, but don\'t double-text to fill silence.'); }
@@ -423,7 +443,7 @@ function askWho(msgs) {
 }
 function show(msgs, me, them) {
   const r = score(msgs, me, them); r.E = extras(msgs, me, them); r.title = title(r);
-  try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode })); } catch (e) {}
+  try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode, mode: MODE })); } catch (e) {}
   showR(r, msgs);
 }
 function showR(r, msgs) {
@@ -444,7 +464,7 @@ function showR(r, msgs) {
     </div>
     <div class="card score ch" id="c1">
       <p class="chn">Chapter 1 · free</p>
-      <p class="small">How into you is…</p>
+      <p class="small">${MODE === 'love' ? 'How into you is…' : 'How much love from…'}</p>
       <h2>${esc(them)}</h2>
       ${gauge(r.sc)}
       <div class="band-name">${bn}</div>
@@ -487,7 +507,7 @@ function showR(r, msgs) {
   requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
   if (msgs) $('#again').onclick = () => show(msgs, them, me);
   $('#share').onclick = async () => {
-    const t = `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]} Check yours 👉 ${location.origin}${location.pathname}`;
+    const t = (MODE === 'love' ? `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]}` : `Timmy says ${them.split(' ')[0]} loves me ${r.sc}% ${bn.split(' ')[0]}`) + ` Check yours 👉 ${location.origin}${location.pathname}`;
     try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied ✅ Paste it in your story.'; } catch (e) { $('#copied').textContent = t; }
   };
   window.scrollTo({ top: 0, behavior: smooth() });
@@ -522,7 +542,7 @@ function route() {
   const h = location.hash;
   if (h === '#start') { go('start'); window.scrollTo({ top: 0 }); }
   else if (/^#c\d$/.test(h) && lastR) { go('report'); }
-  else if (h === '#paid') { unlocked = true; try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; showR(saved.r, null); return; } } catch (e) {} go('start'); }
+  else if (h === '#paid') { unlocked = true; try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; MODE = saved.mode || 'love'; showR(saved.r, null); return; } } catch (e) {} go('start'); }
   else if (!lastR || h === '' || h === '#') { go('land'); }
 }
 addEventListener('hashchange', route);
@@ -552,6 +572,10 @@ const dz = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+function setMode(m) { MODE = m; document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.m === m)); }
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setMode(c.dataset.mode || 'love')));
+setMode('love');
 route();
 }
 </script>
