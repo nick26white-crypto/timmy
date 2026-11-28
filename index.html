@@ -692,16 +692,16 @@ async function shareCard(r) {
 function buildExcerpt(msgs, r) {
   const two = msgs.filter(m => (m.w === r.me || m.w === r.them) && !SYS.test(m.x.trim())), n = two.length, pick = new Set();
   const add = i => { if (i >= 0 && i < n) pick.add(i); };
-  for (let i = 0; i < 20; i++) add(i);
-  for (let i = n - 60; i < n; i++) add(i);
+  for (let i = 0; i < 12; i++) add(i);
+  for (let i = n - 45; i < n; i++) add(i);
   const near = t => { let lo = 0, hi = n - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (+two[md].t < t) lo = md + 1; else hi = md; } return lo; };
-  (r.X.firsts || []).forEach(f => { const k = near(f.t); for (let j = -3; j <= 3; j++) add(k + j); });
-  const span = (t, len) => { const a = near(t), b = near(t + len); for (let j = 0; j < 40 && a < b; j++) add(a + Math.floor((b - a) * j / 40)); };
+  (r.X.firsts || []).forEach(f => { const k = near(f.t); for (let j = -2; j <= 2; j++) add(k + j); });
+  const span = (t, len) => { const a = near(t), b = near(t + len); for (let j = 0; j < 25 && a < b; j++) add(a + Math.floor((b - a) * j / 25)); };
   if (r.D.busiest) span(new Date(new Date(r.D.busiest.t).toDateString()).getTime(), 864e5);
   if (r.X.heatPeak) span(r.X.heatPeak.t, 6048e5);
-  const quota = Math.max(0, 340 - pick.size); for (let j = 0; j < quota; j++) add(Math.floor(n * j / Math.max(quota, 1)));
+  const quota = Math.max(0, 230 - pick.size); for (let j = 0; j < quota; j++) add(Math.floor(n * j / Math.max(quota, 1)));
   const dt = t => t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + t.toTimeString().slice(0, 5);
-  return [...pick].sort((a, b) => a - b).map(i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 220)}`).join('\n').slice(0, 58000);
+  return [...pick].sort((a, b) => a - b).map(i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 170)}`).join('\n').slice(-12500);
 }
 function buildFacts(r) {
   const D = r.D, P = p => ({ words: D.p[p].words, catchphrases: D.p[p].phrTop, laugh: D.p[p].laughTop, kissRate: D.p[p].xRate + '%', late: D.p[p].late, sorry: D.p[p].sorry, personality: archetype(r, p)[0] });
@@ -723,7 +723,7 @@ function aiCard(r) {
   if (r.ai) return aiHTML(r.ai);
   if (!unlocked) return `<p class="lead">Timmy's written story about you two: your inside jokes, the roles you actually play, the highs and the wobbles.</p><p>It's personal, it's a bit unhinged and it quotes you back to yourselves. Unlock to read it.</p>`;
   if (r.aiErr) return `<p>${esc(r.aiErr)}</p><div class="row"><button class="btn" id="aiwrite" type="button">Try again ✍️</button></div>`;
-  if (r.aiOff) return `<p class="lead">You kept this one 100% on your phone 🔒</p><p>Want Timmy to write your story after all? He'll read a short excerpt (about 300 messages), write it, then delete it.</p><div class="row"><button class="btn" id="aiwrite" type="button">Write my story ✍️</button></div>`;
+  if (r.aiOff) return `<p class="lead">You kept this one 100% on your phone 🔒</p><p>Want Timmy to write your story after all? He'll read a short excerpt (about 200 messages), write it, then delete it.</p><div class="row"><button class="btn" id="aiwrite" type="button">Write my story ✍️</button></div>`;
   return `<p class="lead">Timmy is reading your chat… 👀✍️</p><p class="small">Your story lands here in about 10–20 seconds. Have a scroll while you wait.</p>`;
 }
 function paintAI(r) {
@@ -809,7 +809,7 @@ function showR(r, msgs) {
         <p class="small">Timmy's written take on your chat, your ${MODE === 'love' ? 'love language' : 'chat language'}, the moments, green &amp; red flags, texting personalities, the receipts and your next move.</p>
         ${passLive() ? `<button class="btn" id="usepass" type="button">${PASS.unlimited ? 'Unlock with my pass 🎟️' : `Use 1 of my ${PASS.remaining} reports 🎟️`}</button>`
           : `<div class="tiers">${TIERS.map(t => `<button type="button" class="tier${t.best ? ' best' : ''}" data-tier="${t.k}">${t.best ? '<em>Most popular</em>' : ''}<b>${t.n}</b><span class="tp">${t.p}</span><small>${t.d}</small></button>`).join('')}</div>`}
-        <label class="aiok"><input type="checkbox" id="aiok" ${AI_OK ? 'checked' : ''}> <span><b>Include Timmy's AI-written story ✍️</b><br><span class="small">To write it, a short excerpt of your chat (about 300 messages) goes to Timmy's AI writer and is deleted straight after. Untick to keep everything 100% on your phone.</span></span></label>
+        <label class="aiok"><input type="checkbox" id="aiok" ${AI_OK ? 'checked' : ''}> <span><b>Include Timmy's AI-written story ✍️</b><br><span class="small">To write it, a short excerpt of your chat (about 200 messages) goes to Timmy's AI writer and is deleted straight after. Untick to keep everything 100% on your phone.</span></span></label>
         <p class="small" id="payerr" role="alert"></p>
         <p class="small">Secure checkout by Stripe. You'll come straight back to your full report.</p>
       </div>

@@ -20,6 +20,20 @@ Return ONLY JSON: {"title": "a witty report title using their in-jokes, max 9 wo
 Write exactly 4 sections, in this spirit: decoding their private language; the roles you each think you play vs the roles you actually play; how the vibe has changed over time (the highs and the wobbles); the moment(s) that sum this chat up.`;
 
 
+// Free AI tiers cap tokens per minute (Groq's free tier: 8,000), so the excerpt is trimmed to ~3,500 tokens.
+const EXCERPT_CHARS = 12000;
+function fit(text, cap) {
+  const lines = text.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').split('\n').map(l => l.slice(0, 180)).filter(Boolean);
+  if (lines.join('\n').length <= cap) return lines.join('\n');
+  const head = lines.slice(0, 10), tail = lines.slice(-40), mid = lines.slice(10, -40);
+  let keep = mid, step = 1;
+  while ([...head, ...keep, ...tail].join('\n').length > cap && step < 50) { step++; keep = mid.filter((_, i) => i % step === 0); }
+  let out = [...head, ...keep, ...tail].join('\n');
+  return out.length > cap ? out.slice(out.length - cap) : out;
+}
+const BUSY = 'Timmy\'s a bit overloaded right now 😮‍💨 Give it a minute and tap Try again.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 // Open-source models, best first. Hosts retire model names, so if the preferred one is gone
 // we ask the host which models this key can use and take the best match.
 const PREFERRED = ['meta-llama/llama-4-maverick-17b-128e-instruct', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
@@ -30,28 +44,33 @@ async function pickModel(base, key) {
   const ids = (d.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|playai|compound|embed|vision-only/i.test(id));
   return PREFERRED.find(m => ids.includes(m)) || ids.find(id => /llama|gpt-oss|qwen|mistral|gemma|deepseek|kimi/i.test(id)) || ids[0] || null;
 }
-async function call(base, key, model, messages, json) {
+async function call(base, key, model, messages, json, reason = true) {
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, temperature: 0.8, max_tokens: 1600, messages, ...(json ? { response_format: { type: 'json_object' } } : {}) })
+    body: JSON.stringify({ model, temperature: 0.8, max_tokens: 1500, messages, ...(reason && /gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}), ...(json ? { response_format: { type: 'json_object' } } : {}) })
   });
   const d = await r.json().catch(() => ({}));
-  return { ok: r.ok, status: r.status, d };
+  return { ok: r.ok, status: r.status, d, retryAfter: parseFloat(r.headers.get('retry-after') || '0') || 0 };
 }
 async function complete(base, key, messages) {
   let model = chosenModel || env('AI_MODEL') || PREFERRED[0];
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     let r = await call(base, key, model, messages, true);
     if (!r.ok && /response_format|json/i.test(r.d?.error?.message || '')) r = await call(base, key, model, messages, false);
+    if (!r.ok && /reasoning/i.test(r.d?.error?.message || '')) r = await call(base, key, model, messages, false, false);
     if (r.ok) { chosenModel = model; return { content: r.d.choices?.[0]?.message?.content || '', model }; }
-    const msg = r.d?.error?.message || 'AI error';
+    const msg = r.d?.error?.message || '';
+    if (/too large|reduce your message|context length|maximum context/i.test(msg)) {
+      const u = messages[1]; u.content = u.content.slice(0, Math.floor(u.content.length * 0.6)); continue;
+    }
+    if (r.status === 429) { const wait = Math.min(r.retryAfter || 8, 20); if (attempt < 2) { await sleep(wait * 1000); continue; } throw Object.assign(new Error(BUSY), { status: 503 }); }
     if (/model|not found|does not exist|decommission|deprecat/i.test(msg) || r.status === 404) {
       const next = await pickModel(base, key);
       if (next && next !== model) { model = next; chosenModel = null; continue; }
     }
-    throw Object.assign(new Error(msg), { status: 502 });
+    throw Object.assign(new Error(BUSY), { status: 502 });
   }
-  throw Object.assign(new Error('No AI model available right now.'), { status: 502 });
+  throw Object.assign(new Error(BUSY), { status: 503 });
 }
 function parseJSON(text) {
   const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '');
@@ -83,7 +102,7 @@ export default async function handler(req, res) {
   const key = env('AI_API_KEY');
   if (!key) return send(res, 503, { error: 'The AI writer isn\'t switched on yet.' });
   const body = req.body || {};
-  const excerpt = clean(body.excerpt, 60000), facts = body.facts && typeof body.facts === 'object' ? JSON.stringify(body.facts).slice(0, 12000) : '{}';
+  const excerpt = fit(String(body.excerpt ?? ''), EXCERPT_CHARS), facts = body.facts && typeof body.facts === 'object' ? JSON.stringify(body.facts).slice(0, 3000) : '{}';
   if (excerpt.length < 200) return send(res, 400, { error: 'Not enough chat to write about.' });
   try {
     if (!(await entitled(body))) return send(res, 402, { error: 'Unlock the report first 🔓' });
@@ -95,6 +114,7 @@ export default async function handler(req, res) {
     const sections = Array.isArray(out.sections) ? out.sections.slice(0, 5).map(s => ({ emoji: clean(s.emoji, 8), heading: clean(s.heading, 90), body: clean(s.body, 1400) })) : [];
     send(res, 200, { title: clean(out.title, 90), intro: clean(out.intro, 600), sections, verdict: clean(out.verdict, 240), model });
   } catch (e) {
-    send(res, e.status || 500, { error: e.message });
+    const friendly = [BUSY, 'Unlock the report first 🔓', 'Timmy lost his train of thought. Try again 🙏'].includes(e.message) ? e.message : BUSY;
+    send(res, e.status || 500, { error: friendly });
   }
 }
