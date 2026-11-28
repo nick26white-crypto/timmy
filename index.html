@@ -4,124 +4,240 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2433e8">
-<meta name="description" content="Do they actually like you? Drop your WhatsApp chat and Timmy reads the signs. Runs on your phone, nothing uploaded.">
-<meta property="og:title" content="Timmy: do they like me? 👀">
-<meta property="og:description" content="Drop your chat. Timmy reads the signs.">
+<meta name="description" content="Do they love you? Drop your WhatsApp chat and Timmy reads the signs. Runs on your phone, nothing uploaded.">
+<meta property="og:title" content="Timmy: do they love you? 👀">
+<meta property="og:description" content="Drop your chat. Timmy reads every message and tells you how into you they really are.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>Timmy: do they like me?</title>
+<title>Timmy: do they love you?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a hype friend who's honest with you. Slangy, emoji-heavy, kind.
-   IDEA: a love-meter / fortune machine: put your chat in, get a score out.
-   PICTURE: Timmy holding a giant gauge; the result is that gauge, filled.
-   COLOUR and TYPE: cobalt field, hot pink, butter yellow; white cards. Rubik 800 + Inter.
-   LAYOUT: hero + drop card; result card with big gauge; locked breakdown below. */
-:root{color-scheme:light dark;--bg:light-dark(#2433e8,#0f1680);--paper:light-dark(#fff,#1b1d2e);--ink:light-dark(#15131d,#eceaf5);--muted:light-dark(#5f5b6e,#a6a3b8);--line:light-dark(#e7e4ee,#2f3147);--pink:#ff4f8b;--butter:#ffd84d;--blue:light-dark(#2433e8,#8f99ff)}
+/* VOICE: hype friend who's honest. Slangy, emoji-heavy, kind.
+   IDEA: a gossip report you unlock chapter by chapter.
+   PICTURE: a phone of chat bubbles scrolling forever next to the hero; Timmy mascot.
+   COLOUR and TYPE: cobalt field, hot pink, butter; white cards. Rubik 800 + Inter.
+   LAYOUT: landing (hero, chips, apps, how, wall, CTA, footer) → setup view → report view. */
+:root{color-scheme:light dark;--bg:light-dark(#2433e8,#0f1680);--bg2:light-dark(#1b29c9,#0b1166);--paper:light-dark(#fff,#1b1d2e);--ink:light-dark(#15131d,#eceaf5);--muted:light-dark(#5f5b6e,#a6a3b8);--line:light-dark(#e7e4ee,#2f3147);--pink:#ff4f8b;--butter:#ffd84d;--soft:light-dark(#fff6d1,#2a2614)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.big{font-family:Rubik,system-ui,sans-serif}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1100px;margin:0 auto;color:#fff}
-.hero h1{font-size:clamp(40px,6.5vw,66px);line-height:1.02;margin:0 0 12px;font-weight:800;text-wrap:balance}
-.hero>div>p{font-size:17px;max-width:32em;margin:0 0 20px;color:#e3e5ff}
-.card{background:var(--paper);color:var(--ink);border-radius:20px;padding:22px;box-shadow:0 16px 0 -6px rgba(0,0,0,.18)}
-.drop{border:3px dashed transparent;transition:border-color .2s}.drop.over{border-color:var(--pink)}
-.card h2{font-size:21px;margin:0 0 6px}
-.drop ol{margin:8px 0 14px;padding-left:20px;color:var(--muted);font-size:15px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 16px Inter,sans-serif;cursor:pointer;background:var(--pink);color:#fff;text-decoration:none}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn:focus-visible,label.btn:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.small,.card p.small{font-size:13px;color:var(--muted)}
-.err{color:#d6284f;font-weight:600;margin-top:10px}
-.timmy{width:100%;max-width:360px;justify-self:center}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.logo{font-family:Rubik,system-ui,sans-serif}
+a{color:inherit}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+nav{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+.logo{font-weight:800;font-size:24px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo img{width:34px;height:34px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font:700 17px Inter,sans-serif;cursor:pointer;background:var(--pink);color:#fff;text-decoration:none;box-shadow:0 5px 0 #c8295f}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c8295f}
+.btn.sm{min-height:40px;font-size:15px;padding:0 16px;box-shadow:0 3px 0 #c8295f}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,76px);line-height:1;margin:0 0 16px;font-weight:800;text-wrap:balance}
+.hero p{font-size:clamp(17px,2vw,20px);max-width:30em;margin:0 0 26px;color:#e3e5ff}
+.tiny{font-size:13px;color:#c9ccff;margin-top:14px}
+.phone{justify-self:center;width:min(330px,100%);height:440px;border-radius:38px;background:#0c0f3a;padding:14px;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 3px rgba(255,255,255,.12);position:relative;overflow:hidden}
+.phone .top{position:absolute;inset:0 0 auto;height:64px;background:linear-gradient(#0c0f3a 55%,transparent);z-index:2;display:flex;align-items:center;gap:10px;padding:0 22px;font-weight:600;font-size:15px}
+.phone .top i{width:30px;height:30px;border-radius:50%;background:var(--butter);display:block}
+.phone .bot{position:absolute;inset:auto 0 0;height:70px;background:linear-gradient(transparent,#0c0f3a 70%);z-index:2}
+.stream{display:flex;flex-direction:column;gap:8px;padding-top:60px}
+.b{max-width:78%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.35}
+.b.l{background:#2a2f6e;align-self:flex-start;border-bottom-left-radius:4px}
+.b.r{background:var(--pink);align-self:flex-end;border-bottom-right-radius:4px}
+@media(prefers-reduced-motion:no-preference){.stream{animation:up 26s linear infinite}@keyframes up{to{transform:translateY(-50%)}}}
+.sec h2{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.sec>.in>p{color:#e3e5ff;max-width:36em;margin:0 0 22px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--paper);color:var(--ink);border:0;border-radius:999px;padding:12px 18px;font:600 16px Inter,sans-serif;cursor:pointer;min-height:48px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.chip:hover{transform:translateY(-2px)}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.app{background:var(--bg2);border-radius:18px;padding:18px;display:flex;align-items:center;gap:12px;font-weight:600}
+.app .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none}
+.app small{display:block;font-weight:400;color:#c9ccff;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.step{background:var(--paper);color:var(--ink);border-radius:22px;padding:22px}
+.step .n{font:800 15px Rubik,sans-serif;background:var(--butter);color:#15131d;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;margin-bottom:10px}
+.step h3{margin:0 0 4px;font-size:20px}.step p{margin:0;color:var(--muted)}
+.wall{background:var(--butter);color:#15131d;border-radius:28px;padding:clamp(22px,4vw,40px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.wall h2{margin:0 0 6px}.wall p{margin:0;max-width:34em}
+.wall .stack{display:flex}.wall .stack span{width:64px;height:84px;border-radius:12px;background:#fff;border:3px solid #15131d;margin-left:-18px;display:grid;place-items:center;font-size:28px;transform:rotate(var(--r))}
+.final{text-align:center}
+.final h2{font-size:clamp(36px,6vw,60px)}
+footer{background:var(--bg2);padding:36px max(5vw,16px) 48px;font-size:14px;color:#c9ccff}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;max-width:1100px;margin:0 auto 24px}
+footer h4{color:#fff;margin:0 0 8px;font-size:14px}
+footer a{display:block;color:#c9ccff;text-decoration:none;padding:3px 0}
+footer a:hover{color:#fff}
+footer .legal{max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,255,.15);padding-top:16px}
+/* app views */
+.view{display:none}.view.on{display:block}
 .wrap{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 14px 0 -6px rgba(0,0,0,.18)}
+.card h2{font-size:24px;margin:0 0 8px;line-height:1.15}
+.card p.small,.small{font-size:13px;color:var(--muted)}
+.card ol{padding-left:20px;margin:8px 0 16px}
+.card ol li{margin:6px 0}
+.drop{border:3px dashed var(--line);border-radius:18px;padding:22px;text-align:center;margin:10px 0}
+.drop.over{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 8%,transparent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.err{color:#d6284f;font-weight:600;margin-top:10px}
+.hide{display:none}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .pick button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 19px Rubik,sans-serif;cursor:pointer}
 .pick button:hover,.pick button:focus-visible{border-color:var(--pink);outline:none}
+.ready{text-align:center}
+.ready .kick{font-weight:600;color:var(--muted);margin:0}
+.ready h1{font-size:clamp(28px,5.5vw,40px);line-height:1.08;margin:8px 0 14px;text-wrap:balance}
+.toc{list-style:none;padding:0;margin:10px auto 0;text-align:left;max-width:440px}
+.toc li{padding:10px 14px;border:2px solid var(--line);border-radius:14px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.toc li a{text-decoration:none;color:inherit}
+.ch .chn{font:700 13px Inter,sans-serif;color:var(--pink);margin:0 0 2px}
 .score{text-align:center}
-.gauge{width:min(320px,100%);display:block;margin:6px auto 0}
-.band-name{font:800 clamp(26px,5vw,34px)/1.1 Rubik,sans-serif;margin:4px 0}
-.trend{display:inline-block;border-radius:999px;padding:4px 12px;background:light-dark(#fff6d1,#2a2614);font-weight:600;font-size:14px;margin:6px 0 10px}
-.sig{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.gauge{width:min(320px,100%);display:block;margin:6px auto 0;color:var(--ink)}
+.band-name{font:800 clamp(26px,5vw,34px)/1.1 Rubik,sans-serif;margin:6px 0}
+.trend{display:inline-block;border-radius:999px;padding:4px 12px;background:var(--soft);font-weight:600;font-size:14px;margin:6px 0 12px}
+.sig{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em;gap:10px;align-items:center;margin:9px 0;font-size:15px}
 .meter{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--pink),var(--butter));border-radius:6px}
 .meter b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--muted);opacity:.5}
-.sig span:last-child{text-align:right;font-weight:600;white-space:nowrap}
 ul.list{padding:0;margin:8px 0;list-style:none}
-ul.list li{padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin:8px 0}
+ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;margin:8px 0}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs>div{border:2px solid var(--line);border-radius:14px;padding:12px}
+.vs h3{margin:0 0 6px;font-size:16px}
+.pill{display:inline-block;border-radius:999px;background:var(--soft);padding:3px 10px;margin:3px 4px 3px 0;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:130px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
+.bars i{display:block;width:100%;border-radius:2px}
+.legend{font-size:13px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}
 .lock{position:relative}
-.lock.locked .paid{filter:blur(7px);pointer-events:none;user-select:none;max-height:380px;overflow:hidden}
+.lock.locked .paid{filter:blur(8px);pointer-events:none;user-select:none;max-height:520px;overflow:hidden}
 .gate{display:none}
-.lock.locked .gate{display:block;position:absolute;left:0;right:0;top:50px;margin:auto;width:min(420px,92%);z-index:2;background:var(--paper);border:3px solid var(--pink);border-radius:18px;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-.gate .big{font-size:36px;font-weight:800;margin:4px 0}
-footer{max-width:720px;margin:0 auto;color:#d5d8ff;font-size:13px;padding:28px 16px 48px}
-.hide{display:none}
-@media(max-width:640px){.hero{grid-template-columns:1fr}.timmy{max-width:200px;order:-1}.sig{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em;font-size:14px}}
+.lock.locked .gate{display:block;position:absolute;left:0;right:0;top:40px;margin:auto;width:min(420px,92%);z-index:3;background:var(--paper);color:var(--ink);border:3px solid var(--pink);border-radius:22px;padding:22px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.3)}
+.gate .big{font-size:40px;font-weight:800;margin:2px 0}
+.back{color:#fff;opacity:.85;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:12px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.phone{height:340px}.steps{grid-template-columns:1fr}.wall{grid-template-columns:1fr}.wall .stack{display:none}}
+@media(max-width:520px){.sig{grid-template-columns:minmax(0,7.2em) minmax(0,1fr) 1.6em;font-size:14px}.vs{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.needle{transition:transform 1.2s cubic-bezier(.2,1.4,.4,1)}}
 </style>
 </head>
 <body>
 
-<header class="band">
-  <div class="hero">
-    <div>
-      <h1>Do they actually like you? 👀</h1>
-      <p>Drop your WhatsApp chat. Timmy reads the signs: who texts first, how fast they reply, if they ask about you, if they make plans. Then you get the score 💯</p>
-      <div class="card drop" id="drop">
-        <h2>Drop the chat 📲</h2>
-        <ol>
-          <li>Open the chat in WhatsApp and tap their name at the top.</li>
-          <li>Tap <b>Export chat</b>, then <b>Without media</b>.</li>
-          <li>Save it, then add it here.</li>
-        </ol>
-        <div class="row">
-          <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip" class="hide">
-          <label for="file" class="btn" tabindex="0" id="pick">Choose file 📁</label>
-          <button class="btn ghost" id="sample" type="button">See an example 👀</button>
-        </div>
-        <p class="small">🔒 Your chat never leaves your phone. Timmy runs in your browser and nothing gets uploaded or saved.</p>
-        <div class="err" id="err" role="alert"></div>
-      </div>
-    </div>
-    <svg class="timmy" viewBox="0 0 320 340" role="img" aria-label="Timmy, a round yellow character in glasses, holding a heart">
-      <ellipse cx="160" cy="322" rx="110" ry="14" fill="#000" opacity=".18"/>
-      <circle cx="160" cy="180" r="124" fill="#ffd84d"/>
-      <path d="M50 210 a124 124 0 0 0 216 40 a136 136 0 0 1 -216 -40z" fill="#f2b92a"/>
-      <circle cx="118" cy="86" r="42" fill="#fff" opacity=".35"/>
-      <circle cx="124" cy="162" r="12" fill="#15131d"/><circle cx="196" cy="162" r="12" fill="#15131d"/>
-      <g fill="none" stroke="#15131d" stroke-width="6"><circle cx="124" cy="162" r="29"/><circle cx="196" cy="162" r="29"/><path d="M153 162h14"/></g>
-      <path d="M134 220 q26 22 52 0" fill="none" stroke="#15131d" stroke-width="7" stroke-linecap="round"/>
-      <circle cx="96" cy="206" r="13" fill="#ff4f8b" opacity=".45"/><circle cx="224" cy="206" r="13" fill="#ff4f8b" opacity=".45"/>
-      <path d="M262 230c-14-18-46-10-40 14 4 16 28 30 40 40 12-10 36-24 40-40 6-24-26-32-40-14z" fill="#ff4f8b"/>
-      <path d="M244 234c-6 2-8 8-6 12" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
-    </svg>
-  </div>
-</header>
+<nav><a class="logo" href="#" id="home"><img src="icon.svg" alt="">Timmy</a><a class="btn sm" href="#start">Try it now</a></nav>
 
-<main class="band" style="padding-top:0">
+<!-- ================= LANDING ================= -->
+<div class="view on" id="v-land">
+  <header class="band"><div class="in hero">
+    <div>
+      <h1>Do they love you? 👀</h1>
+      <p>Drop your chat. Timmy reads every single message and tells you how into you they <i>really</i> are 💯</p>
+      <a class="btn" href="#start">Try it now ✨</a>
+      <div class="tiny">🔒 Your chat never leaves your phone · Free score · Full report £1.99</div>
+    </div>
+    <div class="phone" aria-hidden="true">
+      <div class="top"><i></i>them 💭</div>
+      <div class="stream" id="stream"></div>
+      <div class="bot"></div>
+    </div>
+  </div></header>
+
+  <section class="band sec"><div class="in">
+    <h2>Not sure which chat to try? 🤔</h2>
+    <p>Honestly? Start with the one you've been overthinking.</p>
+    <div class="chips">
+      <a class="chip" href="#start">💘 Your crush</a><a class="chip" href="#start">🫠 The situationship</a><a class="chip" href="#start">🗣️ Talking stage</a>
+      <a class="chip" href="#start">💍 Your partner</a><a class="chip" href="#start">👀 The ex</a><a class="chip" href="#start">🍸 That one from the party</a>
+      <a class="chip" href="#start">📱 Dating app match</a><a class="chip" href="#start">🫶 Your bestie</a>
+    </div>
+  </div></section>
+
+  <section class="band sec"><div class="in">
+    <h2>Works with your chat app 💬</h2>
+    <p>Export the chat, drop it in, done. More apps landing soon.</p>
+    <div class="apps">
+      <div class="app"><span class="ic" style="background:#25d366">💬</span><div>WhatsApp<small>Ready now ✅</small></div></div>
+      <div class="app"><span class="ic" style="background:#3b82f6">💭</span><div>iMessage<small>Coming soon</small></div></div>
+      <div class="app"><span class="ic" style="background:linear-gradient(45deg,#f9a03f,#e1306c,#7b3fe4)">📸</span><div>Instagram<small>Coming soon</small></div></div>
+      <div class="app"><span class="ic" style="background:#8b5cf6">⚡</span><div>Messenger<small>Coming soon</small></div></div>
+    </div>
+  </div></section>
+
+  <section class="band sec"><div class="in">
+    <h2>How it works ⚡</h2>
+    <p>Takes about 30 seconds. No sign-up.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Export 📤</h3><p>In WhatsApp, open the chat, tap their name and choose Export chat → Without media.</p></div>
+      <div class="step"><div class="n">2</div><h3>Drop 📲</h3><p>Add the file here. Timmy reads it on your phone. Nothing gets uploaded, ever.</p></div>
+      <div class="step"><div class="n">3</div><h3>Get the tea ☕</h3><p>Your love score is free. Unlock the full report for the signs, your wins and your next move.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band sec"><div class="in">
+    <div class="wall">
+      <div><h2>Wall of Love 💌</h2><p>Got your score? Screenshot your reaction and tag Timmy. The best ones go up right here. Be first 👑</p></div>
+      <div class="stack"><span style="--r:-8deg">😭</span><span style="--r:4deg">😍</span><span style="--r:-3deg">💀</span><span style="--r:9deg">🫣</span></div>
+    </div>
+  </div></section>
+
+  <section class="band final"><div class="in">
+    <h2>Go on. Drop the chat 👀</h2>
+    <a class="btn" href="#start">Try it now ✨</a>
+  </div></section>
+</div>
+
+<!-- ================= SETUP ================= -->
+<div class="view band" id="v-start">
+  <div class="wrap">
+    <a class="back" href="#">← Back</a>
+    <div class="card" id="setup">
+      <h2>Let's see if they love you 👀</h2>
+      <ol>
+        <li>Open the chat in <b>WhatsApp</b> and tap their name at the top.</li>
+        <li>Scroll down and tap <b>Export chat</b>, then <b>Without media</b>.</li>
+        <li>Save it to Files, then add it below.</li>
+      </ol>
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip" class="hide">
+        <div class="row"><label for="file" class="btn" tabindex="0" id="pick">Choose file 📁</label></div>
+        <p class="small">or drag it here</p>
+      </div>
+      <div class="row"><button class="btn ghost" id="sample" type="button">See an example first 👀</button></div>
+      <p class="small" style="text-align:center">🔒 Timmy runs in your browser. Your chat is never uploaded or saved.</p>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= REPORT ================= -->
+<div class="view band" id="v-report">
   <div class="wrap" id="out" aria-live="polite"></div>
-</main>
+</div>
 
 <footer>
-  Timmy is 18+ only. Only drop chats you're actually in, and don't post someone else's messages without their OK 🙏 Timmy reads texting patterns, not minds: the score is an estimate for fun, not a fact about anyone's feelings. The only real way to know is to ask them 🫶
+  <div class="cols">
+    <div><h4>Timmy</h4><a href="#start">Try it now</a><a href="#" id="f-home">Home</a></div>
+    <div><h4>Help</h4><a href="#start">How to export a chat</a></div>
+    <div><h4>Legal</h4><span style="display:block;padding:3px 0">Privacy · Terms · Refunds (coming with launch)</span></div>
+  </div>
+  <div class="legal">Timmy is 18+ only. Only drop chats you're actually in, and don't post someone else's messages without their OK 🙏 Timmy reads texting patterns, not minds: scores are estimates for fun, not facts about anyone's feelings. © 2026 Timmy</div>
 </footer>
 
 <script>
 {
 const PRICE = '£1.99';
-const PAYMENT_LINK = 'https://buy.stripe.com/eVq7sL0rHeY76P97fjgA800'; // Stripe Payment Link; set its success URL to this page + #paid. Empty = demo mode.
-
+const PAYMENT_LINK = 'https://buy.stripe.com/eVq7sL0rHeY76P97fjgA800';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 let unlocked = location.hash === '#paid';
-let chat = null, sampleMode = false;
+let chat = null, sampleMode = false, lastR = null;
 
 /* ---------- zip (no libraries) ---------- */
 async function readZip(buf) {
@@ -258,74 +374,129 @@ function steps(r) {
   return out.slice(0, 4);
 }
 
-/* ---------- render ---------- */
+
+
+/* ---------- extras for the report chapters ---------- */
+const PETS = /\b(babes?|baby|bae|hun|hunny|honey|darling|sweetheart|sweetie|my love|boo|angel|gorgeous|handsome|cutie|bby|babygirl|babyboy)\b/gi;
+const STOP = new Set('the a an i to and you it of is in that for on me my be just so was im i\'m its it\'s but have not at with x xx xxx this are do like what if we u no yeah yes ok okay can get go oh too all up out about know your then one did dont don\'t think will haha now there got as how when or from would want they he she her him really more been well yeh ye ur lol hey thats that\'s also some see had going gonna need time good nice day today cause because tho though didn\'t didnt can\'t cant ill i\'ll i\'ve ive youre you\'re let way back still much why where who could should our them us here'.split(' '));
+function extras(msgs, me, them) {
+  const two = msgs.filter(m => m.w === me || m.w === them), t0 = two[0].t, E = { pets: { [me]: {}, [them]: {} }, words: { [me]: {}, [them]: {} }, hours: Array(24).fill(0), weeks: [] };
+  two.forEach(m => {
+    const x = m.x.trim(); if (SYS.test(x)) return;
+    const wk = Math.floor((m.t - t0) / 6048e5); const W = E.weeks[wk] = E.weeks[wk] || { me: 0, them: 0 }; W[m.w === me ? 'me' : 'them']++;
+    if (m.w === them) E.hours[m.t.getHours()]++;
+    (x.match(PETS) || []).forEach(p => { p = p.toLowerCase(); E.pets[m.w][p] = (E.pets[m.w][p] || 0) + 1; });
+    (x.toLowerCase().match(/[a-z']{3,}/g) || []).forEach(w => { if (!STOP.has(w) && !/^ha(ha)+h?$/.test(w) && w !== 'https') E.words[m.w][w] = (E.words[m.w][w] || 0) + 1; });
+  });
+  for (let i = 0; i < E.weeks.length; i++) E.weeks[i] = E.weeks[i] || { me: 0, them: 0 };
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  E.petTop = { me: top(E.pets[me], 3), them: top(E.pets[them], 3) };
+  E.wordTop = { me: top(E.words[me], 6), them: top(E.words[them], 6) };
+  E.peakHour = E.hours.indexOf(Math.max(...E.hours));
+  E.start = +t0;
+  return E;
+}
+function title(r) {
+  const h = r.E.peakHour, hl = (h % 12 || 12) + (h < 12 ? ' A.M.' : ' P.M.');
+  const pet = r.E.petTop.them[0] ? r.E.petTop.them[0][0] : 'Hey You';
+  const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+  const noun = r.sc >= 82 ? 'Fan Club' : r.sc >= 62 ? 'Slow Burn' : r.sc >= 40 ? 'Mixed Signals Society' : 'Waiting Room';
+  return `${cap(pet)}, ${r.them.split(' ')[0]} & the ${hl} ${noun}`;
+}
+
+/* ---------- report ---------- */
 function gauge(sc) {
   return `<svg class="gauge" viewBox="0 0 300 170" role="img" aria-label="Score ${sc} out of 100">
     <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8fb3ff"/><stop offset=".5" stop-color="#ffd84d"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient></defs>
     <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="url(#g)" stroke-width="26" stroke-linecap="round"/>
     <g class="needle" style="transform-origin:150px 150px;transform:rotate(-90deg)" id="needle"><path d="M146 150 L150 48 L154 150z" fill="currentColor"/></g>
     <circle cx="150" cy="150" r="12" fill="currentColor"/>
-    <text x="26" y="168" font-size="12" fill="currentColor" opacity=".6">🧊</text><text x="262" y="168" font-size="12" fill="currentColor" opacity=".6">😍</text>
-  </svg><div class="big" style="font-size:clamp(48px,10vw,64px);font-weight:800;line-height:1">${sc}<span style="font-size:.45em">%</span></div>`;
+  </svg><div class="big" style="font-size:clamp(52px,11vw,68px);font-weight:800;line-height:1">${sc}<span style="font-size:.45em">%</span></div>`;
 }
+const CH = [['🔍', 'The Signs'], ['🗣️', 'Your Love Language'], ['📈', 'The Vibe Timeline'], ['💅', 'What You\'re Doing Right'], ['👉', 'Your Next Move']];
 function askWho(msgs) {
   const [a, b] = people(msgs);
-  $('#out').innerHTML = `<div class="card"><h2>Which one is you? 🙋</h2><p class="small">Timmy will score the other person.</p>
+  go('report');
+  $('#out').innerHTML = `<div class="card"><h2>Which one is you? 🙋</h2><p class="small">Timmy will read the other person.</p>
     <div class="pick"><button type="button" data-me="${esc(a)}">${esc(a)}</button><button type="button" data-me="${esc(b)}">${esc(b)}</button></div></div>`;
   $('#out').querySelectorAll('[data-me]').forEach(btn => btn.onclick = () => show(msgs, btn.dataset.me, btn.dataset.me === a ? b : a));
-  $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function show(msgs, me, them) {
-  const r = score(msgs, me, them);
+  const r = score(msgs, me, them); r.E = extras(msgs, me, them); r.title = title(r);
   try { localStorage.setItem('timmy_last', JSON.stringify({ r, ts: Date.now(), sample: sampleMode })); } catch (e) {}
   showR(r, msgs);
 }
 function showR(r, msgs) {
-  const me = r.me, them = r.them, [bn, bl] = bandOf(r.sc);
+  lastR = r; go('report');
+  const me = r.me, them = r.them, [bn, bl] = bandOf(r.sc), E = r.E;
+  const maxW = Math.max(1, ...E.weeks.map(w => w.me + w.them));
+  const pets = arr => arr.length ? arr.map(([p, n]) => `<span class="pill">"${esc(p)}" ×${n}</span>`).join('') : '<span class="small">No pet names yet 👀</span>';
+  const words = arr => arr.length ? arr.map(([w]) => `<span class="pill">${esc(w)}</span>`).join('') : '<span class="small">Not enough words yet</span>';
+  const recent = E.weeks.slice(-2).reduce((a, w) => a + w.them, 0), before = E.weeks.slice(-6, -2).reduce((a, w) => a + w.them, 0) / 2 || 0;
   $('#out').innerHTML = `
-    <div class="card score">
+    <a class="back" href="#start">← New chat</a>
+    <div class="card ready">
       ${sampleMode ? '<p class="small">Example chat with made-up people.</p>' : ''}
+      <p class="kick">Your report is ready 🍿</p>
+      <h1>${esc(r.title)}</h1>
+      <p class="small">Inside:</p>
+      <ol class="toc">${CH.map(([e, t], i) => `<li><a href="#c${i + 2}">${e} ${t}</a><span>${unlocked ? '✅' : '🔒'}</span></li>`).join('')}</ol>
+    </div>
+    <div class="card score ch" id="c1">
+      <p class="chn">Chapter 1 · free</p>
       <p class="small">How into you is…</p>
       <h2>${esc(them)}</h2>
       ${gauge(r.sc)}
       <div class="band-name">${bn}</div>
       <p>${bl}</p>
       <div class="trend">${r.trend}</div>
-      <div class="row" style="justify-content:center"><button class="btn ghost" id="share" type="button">Copy my score 📋</button></div>
+      <div class="row"><button class="btn ghost" id="share" type="button">Copy my score 📋</button></div>
       <p class="small" id="copied"></p>
     </div>
     <div class="lock ${unlocked ? '' : 'locked'}">
       <div class="gate">
-        <div>Unlock the full read 🔓</div><div class="big">${PRICE}</div>
-        <p class="small">See exactly what's working and what's not, what you're doing right, and what to do next. Pay once, no subscription.</p>
-        ${PAYMENT_LINK ? `<a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a><p class="small">Secure checkout by Stripe. You'll come straight back here with your full read unlocked.</p>`
-          : `<button class="btn" id="unlock" type="button">Unlock (demo: free) 🔓</button><p class="small">Payments aren't switched on yet.</p>`}
+        <div>Unlock all 5 chapters 🔓</div><div class="big">${PRICE}</div>
+        <p class="small">The signs, your love language, the vibe timeline, what you're doing right and your next move. Pay once, no subscription.</p>
+        <a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a>
+        <p class="small">Secure checkout by Stripe. You'll come straight back to your full report.</p>
       </div>
       <div class="paid wrap">
-        <div class="card"><h2>🔍 The signs</h2>
-          <p class="small">The middle line means they're matching you. Further right means they're putting in more than you.</p>
+        <div class="card ch" id="c2"><p class="chn">Chapter 2</p><h2>🔍 The Signs</h2>
+          <p class="small">Middle line = they match you. Further right = they put in more than you.</p>
           ${r.sig.map(s => `<div class="sig"><span>${s.k}</span><div class="meter"><i style="width:${Math.round(s.v * 100)}%"></i><b></b></div><span>${s.v >= .58 ? '🟢' : s.v >= .42 ? '🟡' : '🔴'}</span></div>`).join('')}
-          <p class="small">Their usual reply time is ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. Yours is ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
+          <p class="small">They usually reply in ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. You reply in ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
         </div>
-        <div class="card"><h2>💅 What you're doing right</h2><ul class="list">${wins(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
-        <div class="card"><h2>👉 Your next move</h2><ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="card ch" id="c3"><p class="chn">Chapter 3</p><h2>🗣️ Your Love Language</h2>
+          <div class="vs">
+            <div><h3>${esc(them)} calls you</h3>${pets(E.petTop.them)}<h3 style="margin-top:10px">Their words</h3>${words(E.wordTop.them)}</div>
+            <div><h3>You call them</h3>${pets(E.petTop.me)}<h3 style="margin-top:10px">Your words</h3>${words(E.wordTop.me)}</div>
+          </div>
+          <p class="small">They text the most around ${(E.peakHour % 12 || 12)}${E.peakHour < 12 ? 'am' : 'pm'} ⏰</p>
+        </div>
+        <div class="card ch" id="c4"><p class="chn">Chapter 4</p><h2>📈 The Vibe Timeline</h2>
+          <p class="small">Messages per week.</p>
+          <div class="bars" role="img" aria-label="Messages per week">${E.weeks.map(w => `<div><i style="height:${w.them / maxW * 130}px;background:#ff4f8b"></i><i style="height:${w.me / maxW * 130}px;background:#8f99ff"></i></div>`).join('')}</div>
+          <div class="legend"><i style="background:#ff4f8b"></i>${esc(them)}<i style="background:#8f99ff"></i>You</div>
+          <p>${r.trend}. ${recent > before * 1.15 ? 'They\'ve been texting more these last two weeks 👀' : recent < before * .85 ? 'They\'ve gone a bit quieter these last two weeks.' : 'Same energy as usual lately.'}</p>
+        </div>
+        <div class="card ch" id="c5"><p class="chn">Chapter 5</p><h2>💅 What You're Doing Right</h2><ul class="list">${wins(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="card ch" id="c6"><p class="chn">Chapter 6</p><h2>👉 Your Next Move</h2><ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
       </div>
     </div>
-    <div class="row" style="justify-content:center"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who's who 🔄</button></div>`;
+    ${msgs ? '<div class="row"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who\'s who 🔄</button></div>' : ''}`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
-  const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; showR(r, msgs); };
-  if (msgs) $('#again').onclick = () => show(msgs, them, me); else $('#again').remove();
+  if (msgs) $('#again').onclick = () => show(msgs, them, me);
   $('#share').onclick = async () => {
     const t = `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]} Check yours 👉 ${location.origin}${location.pathname}`;
     try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied ✅ Paste it in your story.'; } catch (e) { $('#copied').textContent = t; }
   };
-  $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: smooth() });
 }
 
 /* ---------- sample ---------- */
 function sampleText() {
   const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
-  const J = ['heyyy how was your day? 😊', 'omg same', 'what are you up to this weekend?', 'we should get food sometime', 'haha you\'re so funny', 'wait tell me more?', 'you free thursday? 👀', 'ngl I was thinking about you earlier', 'good morning ☀️', 'did you get home ok?'];
+  const J = ['heyyy babe how was your day? 😊', 'omg same', 'what are you up to this weekend?', 'we should get food sometime', 'haha you\'re so funny', 'wait tell me more?', 'you free thursday? 👀', 'ngl I was thinking about you earlier cutie', 'good morning ☀️', 'did you get home ok?'];
   const A = ['hey!', 'it was good thanks, you?', 'not much tbh', 'yeah defo', 'haha', 'I\'m down for food', 'thursday works', 'lol stop', 'morning!', 'yeah home now x'];
   const out = [], p2 = n => String(n).padStart(2, '0');
   for (let d = 0; d < 40; d++) {
@@ -339,6 +510,30 @@ function sampleText() {
     }
   }
   return out.join('\n');
+}
+
+
+
+/* ---------- views ---------- */
+function go(v) {
+  ['land', 'start', 'report'].forEach(k => $('#v-' + k).classList.toggle('on', k === v));
+}
+function route() {
+  const h = location.hash;
+  if (h === '#start') { go('start'); window.scrollTo({ top: 0 }); }
+  else if (/^#c\d$/.test(h) && lastR) { go('report'); }
+  else if (h === '#paid') { unlocked = true; try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; showR(saved.r, null); return; } } catch (e) {} go('start'); }
+  else if (!lastR || h === '' || h === '#') { go('land'); }
+}
+addEventListener('hashchange', route);
+$('#home').onclick = e => { e.preventDefault(); history.pushState('', '', location.pathname); go('land'); window.scrollTo({ top: 0 }); };
+$('#f-home').onclick = $('#home').onclick;
+
+/* hero chat stream */
+{
+  const lines = [['l', 'heyyy what you up to 👀'], ['r', 'nothing much hbu'], ['l', 'thinking about you ngl'], ['r', 'stoppp 🫣'], ['l', 'we should get food this week'], ['r', 'thursday?? 🍕'], ['l', 'it\'s a date 😏'], ['r', 'did you get home ok? x'], ['l', 'yeah home now, miss you already'], ['r', '🥹🥹'], ['l', 'good morning ☀️'], ['r', 'morning!! sleep ok?']];
+  const html = lines.map(([s, t]) => `<div class="b ${s}">${esc(t)}</div>`).join('');
+  $('#stream').innerHTML = html + html;
 }
 
 /* ---------- wiring ---------- */
@@ -357,7 +552,7 @@ const dz = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
-if (unlocked) { try { const saved = JSON.parse(localStorage.getItem('timmy_last') || 'null'); if (saved && Date.now() - saved.ts < 2 * 3600e3) { sampleMode = saved.sample; showR(saved.r, null); } } catch (e) {} }
+route();
 }
 </script>
 </body>
