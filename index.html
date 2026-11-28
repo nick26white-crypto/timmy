@@ -124,6 +124,8 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
 .moments li{display:grid;grid-template-columns:5.5em 1fr;gap:8px}.mdate{font-weight:700;color:var(--pink);font-size:14px}
 .hm{display:grid;grid-template-columns:2.6em repeat(6,minmax(0,1fr));gap:3px;align-items:center;margin:8px 0}.hm i{display:block;height:26px;border-radius:5px;background:var(--pink)}.hm .hl{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden}
 .aiok{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:12px 0 4px;font-size:14px;cursor:pointer}.aiok input{width:20px;height:20px;margin-top:2px;accent-color:var(--pink);flex:none}
+.tip{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:16px}.tip span{display:block;font:800 14px Rubik,sans-serif;margin-bottom:3px}.tip p{margin:0}
+.challenge{background:linear-gradient(135deg,var(--pink),#ff8a5b);color:#fff;border-radius:16px;padding:16px 18px;font:700 18px/1.35 Rubik,sans-serif}
 .verdict-ai{background:var(--soft);border-radius:14px;padding:14px 16px;font:800 19px/1.3 Rubik,sans-serif;margin-top:14px}
 .lead{font-size:17px;font-weight:600;margin:4px 0 10px}
 .card h3{margin:20px 0 6px;font-size:17px}
@@ -399,7 +401,7 @@ function bandOf(sc) {
 function wins(r) {
   const M = r.M, T = r.T, out = [];
   if (M.q / Math.max(M.texts, 1) >= .05) out.push('❓ You ask them stuff, so they know you\'re actually interested in them.');
-  if (M.runs5 <= Math.max(2, T.runs5)) out.push(MODE === 'love' ? '🧘 You don\'t flood the chat. Calm energy is attractive.' : '🧘 You don\'t flood the chat. You keep it easy.');
+  if (M.runs5 <= Math.max(2, T.runs5) && !(M.med > 2 * T.med && M.med > 10)) out.push(MODE === 'love' ? '🧘 You don\'t flood the chat. Calm energy is attractive.' : '🧘 You don\'t flood the chat. You keep it easy.');
   const ms = M.n / (M.n + T.n); if (ms > .4 && ms < .6) out.push('⚖️ You match their energy. Not too much, not too little.');
   if (M.plan >= 2) out.push(MODE === 'love' ? '📅 You suggest plans instead of just texting forever.' : '📅 You make plans to actually see them.');
   if (M.aff >= 3) out.push(MODE === 'love' ? '🥰 You\'re not afraid to show you like them.' : '🥰 You\'re not afraid to show you care.');
@@ -432,7 +434,6 @@ function steps(r) {
   else if (sc >= 40) { out.push('🎯 Make one clear plan. If they say yes or offer another day, game on. If they dodge it twice, that\'s your answer.'); out.push('⏸️ Match their pace. Reply when you want to, but don\'t double-text to fill silence.'); }
   else { out.push('🧘 Let them reach out next. If they don\'t, that tells you what you need to know.'); out.push('🫶 Protect your peace. Don\'t send the long paragraph, and put that energy into people who show up for you.'); }
   if (r.trendD < -.05 && sc >= 40) out.push('📉 They\'ve been quieter lately. Give it a few days. Life happens, so don\'t spiral.');
-  if (M.runs5 > T.runs5 * 2 + 2) out.push('📱 Ease up on the five-in-a-row texts. One message is enough.');
   out.push('💬 Still not sure? Just ask them. Honesty is the biggest green flag 💚');
   return out.slice(0, 4);
 }
@@ -766,6 +767,109 @@ async function writeAI(r, payload) {
 }
 function afterUnlock(r, payload) { if (sampleMode || r.ai) return; if (AI_OK) writeAI(r, payload); else { r.aiOff = true; paintAI(r); } }
 
+/* ---------- Timmy the coach: honest notes on YOUR side of the chat, tips along the way ---------- */
+const rate = (n, d) => d ? n / d : 0;
+const oneIn = (n, d) => n ? Math.max(1, Math.round(d / n)) : 0;
+const every1 = (n, d) => n ? `1 of every ${oneIn(n, d)}` : 'basically never';
+const mins = m => m < 1 ? 'under a minute' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} hours`;
+function primeTime(r) {
+  const G = r.X.grid; let best = [0, 0];
+  G.forEach((row, d) => row.forEach((v, h) => { if (v > G[best[0]][best[1]]) best = [d, h]; }));
+  return [['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'][best[0]], ['12–4am', '4–8am', '8am–12', '12–4pm', '4–8pm', '8pm–12'][best[1]]];
+}
+function coachNotes(r) {
+  const M = r.M, T = r.T, D = r.D, X = r.X, me = r.me, them = r.them, th = esc(them.split(' ')[0]), love = MODE === 'love', N = [];
+  const days = Math.max(D.dayCount, 1), myFirst = rate(M.first, days), theirFirst = rate(T.first, days);
+  const myAff = rate(M.aff, M.texts), theirAff = rate(T.aff, T.texts), myQ = rate(M.q, M.texts), theirQ = rate(T.q, T.texts);
+  const ow = X.oneword[me] || 0, owRate = rate(ow, M.texts);
+  // too cool for your boots: several "playing it cool" habits at once
+  const coolParts = [];
+  if (M.med > 2 * T.med && M.med > 10) coolParts.push(`${th} replies in ${mins(T.med)}, you take ${mins(M.med)}.`);
+  if (myFirst < .38 && theirFirst > .5) coolParts.push(`${th} texts first on ${Math.round(theirFirst * 100)}% of days, you on ${Math.round(myFirst * 100)}%.`);
+  if (myAff < .5 * theirAff && T.aff >= 10) coolParts.push(`${th} sends something sweet in 1 of every ${oneIn(T.aff, T.texts)} texts, you ${M.aff ? 'in ' + every1(M.aff, M.texts) : 'basically never'}.`);
+  if (M.avgw < .6 * T.avgw) coolParts.push(`Their texts average ${T.avgw.toFixed(1)} words, yours ${M.avgw.toFixed(1)}.`);
+  if (coolParts.length >= 2) N.push({ sev: 5, where: 'signs', txt: `🧊 <b>You're acting way too cool for your boots.</b> ${coolParts.join(' ')} Playing it cool doesn't look mysterious, it looks like you're not bothered.`, ch: `Reply within 10 minutes and text first twice this week. See what happens to the vibe.` });
+  if (owRate >= .12 && ow >= 10) N.push({ sev: 4, where: 'lang', txt: `💬 <b>One-word replies alert.</b> ${ow} of your texts (${Math.round(owRate * 100)}%) are just “ok”, “yeah”, “lol” or similar. That's a dead end. Give ${th} something to reply to: a question, a detail, a joke.`, ch: `No one-word replies for a week. Every text gets at least one extra detail or a question.` });
+  if (M.avgw < 4 && T.avgw >= 6) N.push({ sev: 4, where: 'lang', txt: `🏜️ <b>Dry texter energy.</b> Your texts average ${M.avgw.toFixed(1)} words, ${th}'s average ${T.avgw.toFixed(1)}. You don't need essays, just match the effort a bit.`, ch: `Send ${th} one proper message a day this week: what you did, how you felt, a question back.` });
+  if (X.slowPct[me] >= 25) N.push({ sev: 4, where: 'signs', txt: `👻 <b>You leave ${th} on read.</b> About ${X.slowPct[me]}% of the time in the daytime you take 3+ hours to reply. If you're busy, a quick “busy, will reply properly later x” does wonders.`, ch: `Every time you see a message and can't reply properly, send a 5-second holding text instead.` });
+  if (myQ < .04 && theirQ >= .06) N.push({ sev: 3, where: 'signs', txt: `❓ <b>You hardly ask anything back.</b> ${th} asks a question in 1 of every ${oneIn(T.q, T.texts)} texts, you ${M.q ? 'in ' + every1(M.q, M.texts) : 'basically never'}. Curiosity is ${love ? 'attractive' : 'how people feel cared about'}. Ask, then actually follow up.`, ch: `Ask ${th} one open question a day (not “wyd”) and follow up on the answer.` });
+  if (T.plan >= 4 && M.plan * 2 < T.plan) N.push({ sev: 3, where: 'next', txt: `📅 <b>${th} does all the planning.</b> They've suggested plans ${T.plan} times, you ${M.plan}. Take the lead next time: day, place, time.`, ch: `Plan the next ${love ? 'date' : 'hangout'} yourself, start to finish.` });
+  if (T.aff >= 10 && myAff < .5 * theirAff) N.push({ sev: 3, where: 'lang', txt: `🥰 <b>${th} is way more affectionate than you.</b> Something sweet in 1 of every ${oneIn(T.aff, T.texts)} of their texts, ${M.aff ? every1(M.aff, M.texts).replace('of every', 'in') + ' of yours' : 'basically none of yours'}. A heart costs nothing.`, ch: `Say one genuinely nice thing to ${th} every day this week.` });
+  if (D.p[me].sorry > 20 && D.p[me].sorry > 1.6 * D.p[them].sorry) N.push({ sev: 2, where: 'receipts', txt: `🙏 <b>You say sorry a lot.</b> ${D.p[me].sorry} times, versus ${th}'s ${D.p[them].sorry}. Save it for when it counts, otherwise just say what you think.`, ch: `Swap “sorry” for “thanks for waiting” or “fair point” at least 3 times this week.` });
+  if (M.runs5 > 2 * T.runs5 + 3) N.push({ sev: 2, where: 'receipts', txt: `📱 <b>Double-text much?</b> You've sent 5+ texts in a row ${M.runs5} times (${th}: ${T.runs5}). Let them catch up before the next wave.`, ch: `One message, then wait for a reply. All week.` });
+  if (D.p[me].late > 30 && D.p[me].late > 1.5 * D.p[them].late) N.push({ sev: 2, where: 'timeline', txt: `🦉 <b>You're the after-midnight texter.</b> ${D.p[me].late} of your messages were sent between midnight and 5am. Big conversations go better in daylight.`, ch: `Phone down by midnight. Anything serious waits for the morning.` });
+  if (love && r.sc < 62 && myFirst > .65 && T.med > 3 * M.med) N.push({ sev: 4, where: 'next', txt: `🏃 <b>You might be doing all the running.</b> You text first on ${Math.round(myFirst * 100)}% of days and reply in ${mins(M.med)}, they take ${mins(T.med)}. Pull back a little and let them meet you halfway.`, ch: `Let ${th} start the conversation for the next 3 days. Their move tells you a lot.` });
+  if ((X.emo[me] || 0) / Math.max(M.texts, 1) < .02 && (X.emo[them] || 0) / Math.max(T.texts, 1) > .2) N.push({ sev: 1, where: 'lang', txt: `✨ <b>${th} speaks fluent emoji and you… don't.</b> Throw one back now and then. It reads warmer than you think.`, ch: '' });
+  N.sort((a, b) => b.sev - a.sev);
+  // no big problems? still give a few level-ups, so there's always something useful to work on
+  if (N.length < 3) {
+    const months = Math.max(1, (r.E.weeks.length * 7) / 30), plansPM = M.plan / months, lh = D.p[me].laughTop;
+    const U = [];
+    if (myQ < .1) U.push({ sev: 1, where: 'next', txt: `❓ <b>Level up:</b> you ${M.q ? 'ask a question in ' + every1(M.q, M.texts) + ' texts' : 'basically never ask questions'}. Ask a few more real ones (not “wyd”) and the chat gets deeper fast.`, ch: `Ask ${th} one question a day that you've never asked before.` });
+    if (myFirst < .45) U.push({ sev: 1, where: 'next', txt: `☀️ <b>Level up:</b> ${th} starts the chat more than you (${Math.round(theirFirst * 100)}% of days vs your ${Math.round(myFirst * 100)}%). Be the good-morning text a couple of times this week.`, ch: `Text ${th} first three mornings in a row.` });
+    if (plansPM < 4) U.push({ sev: 1, where: 'next', txt: `📅 <b>Level up:</b> you suggest plans about ${Math.max(1, Math.round(plansPM))} time${Math.round(plansPM) === 1 ? '' : 's'} a month. Throw in one new idea a week, not just the usual.`, ch: `Suggest one thing you two have never done together.` });
+    if (myAff < .12) U.push({ sev: 1, where: 'next', txt: `🥰 <b>Level up:</b> something sweet shows up in ${M.aff ? every1(M.aff, M.texts) + ' of your texts' : 'basically none of your texts'}. Say the nice thing you're thinking, don't just think it.`, ch: `Tell ${th} one specific thing you love about them, out of nowhere.` });
+    if (lh && lh[1] > 50) U.push({ sev: 1, where: 'next', txt: `😂 <b>Level up:</b> you've replied “${esc(lh[0])}” ${lh[1]} times. When something's genuinely funny, say what got you. It lands way better.`, ch: '' });
+    if (M.med >= 1 && M.med <= 5 && T.med <= 5) U.push({ sev: 1, where: 'next', txt: `📵 <b>Level up:</b> you both reply within minutes, which is cute, but it's also a lot of screen time. Try one phone-free evening together.`, ch: `One full phone-free evening together this week.` });
+    N.push(...U.slice(0, 4 - N.length));
+  }
+  return N;
+}
+const SIGN_TIPS = {
+  'Texts first': t => `${t} doesn't start many conversations. Some people are reactive texters and still really into it. Watch whether they reply fast and keep it going (that counts too).`,
+  'Reply speed': t => `${t} takes a while to reply. Don't match it to make a point. Notice whether the replies are warm when they come, which matters more than speed.`,
+  'Asks about you': t => `${t} doesn't ask many questions. That's not automatically a red flag; lots of people show interest by replying fast instead. Ask one open question a day, because people tend to mirror it.`,
+  'Makes plans': t => `${t} rarely suggests plans. Make one specific suggestion (day, place, time). How they answer tells you more than any score.`,
+  'Affection': t => `${t} isn't big on sweet talk over text. Some people save it for in person. Check how they are face to face before you read into it.`,
+  'Effort': t => `${t} keeps texts short. Short isn't the same as uninterested, but if the dry replies are new, it's worth a light “you good?”.`,
+  'Shows up': t => `${t} doesn't text every day. Not everyone lives on their phone, so judge the quality of the days they do show up.`,
+  'Recent vibe': t => `${t} has gone a bit quieter lately. Life happens. One easy, low-pressure message beats a paragraph or a “why haven't you replied”.`
+};
+const PERSONA_TIPS = {
+  'Night Owl': t => `${t} is a 🦉 Night Owl: send the cute stuff late, but keep plans and serious chats for the daytime.`,
+  'Speed Demon': t => `${t} is a ⚡ Speed Demon: they reply fast, so don't spiral over the one slow reply. It's not a sign.`,
+  'Yapper': t => `${t} is a 🗣️ Yapper: you don't need to match their word count, just reply to one specific thing they said.`,
+  'Hype Man': t => `${t} is a 📣 Hype Man: hype them back. Everyone likes hearing it, even the hype person.`,
+  'Interviewer': t => `${t} is a 🕵️ Interviewer: answer properly and ask one back, or it starts to feel like a job interview.`,
+  'Emoji Artist': t => `${t} is an ✨ Emoji Artist: an emoji back counts as a reply in their language.`,
+  'Essayist': t => `${t} is a 📜 Essayist: reply to one bit of the essay specifically, which shows you actually read it.`,
+  'Ghost': t => `${t} is a 👻 Ghost: don't double-text the silence. They come back, they always do, so meet them warmly when they do.`,
+  'Chill One': t => `${t} is a 😌 Chill One: low drama is a green flag. Don't mistake calm for not caring.`
+};
+function tip(r, where) { try { return tipInner(r, where); } catch (e) { return ''; } }
+function tipInner(r, where) {
+  const th = esc(r.them.split(' ')[0]), mine = coachNotes(r).filter(n => n.where === where && n.sev >= 3)[0];
+  let t = '';
+  if (where === 'signs') {
+    const s = [...(r.abs || [])].sort((a, b) => a.v - b.v)[0];
+    t = mine ? mine.txt : s && s.v < .45 ? (SIGN_TIPS[s.k.split(' ').slice(1).join(' ')] || (() => ''))(th) : `${th} is strong across the board. Stop analysing every text and enjoy it 😌`;
+  } else if (where === 'lang') {
+    const w = r.D.dict[0];
+    t = mine ? mine.txt : w ? `Inside jokes are bonding. If things ever feel flat, bring back “${esc(w[0])}”. It's literally your chat's love language.` : `No inside jokes yet? Start one. The best chats have a word only the two of you get.`;
+  } else if (where === 'timeline') {
+    const [d, b] = primeTime(r);
+    t = mine ? mine.txt : r.trendD < -.05 ? `They've gone quieter lately. Your chat peaks on ${d}, ${b}, so that's the window for an easy, no-pressure message.` : `Your chat peaks on ${d}, ${b}. Save the important stuff (plans, big news, “are we good?”) for that window.`;
+  } else if (where === 'persona') {
+    const a = archetype(r, r.them)[0].split(' ').slice(1).join(' ').replace(/^The /, '');
+    t = (PERSONA_TIPS[a] || (() => ''))(th);
+  } else if (where === 'flags') {
+    t = flags(r).r.length ? `One red flag isn't a verdict. Look for patterns, not one-offs, and if something bugs you, ask about it instead of decoding it.` : `No red flags. Tell ${th} they're good at this, because people rarely hear it.`;
+  } else if (where === 'receipts') {
+    t = mine ? mine.txt : r.D.gap.h >= 48 ? `After a long silence, don't open with “why didn't you reply”. Open with something fun and let it flow.` : '';
+  }
+  return t ? `<div class="tip"><span>💡 Timmy's tip</span><p>${t}</p></div>` : '';
+}
+function chNextMove(r) {
+  const notes = coachNotes(r), th = esc(r.them.split(' ')[0]);
+  const lead = r.sc >= 82 ? `${th} is clearly into you. Your job now is to not overthink it.` : r.sc >= 62 ? `The interest is real. Time to turn texts into actual plans.` : r.sc >= 40 ? `It could go either way. A couple of clear moves will tell you a lot.` : `The signs are weak right now. Protect your energy and let them show up.`;
+  const challenge = (notes.find(n => n.ch) || {}).ch || (r.sc >= 62 ? `Make one specific plan with ${th} this week: day, place and time.` : `Send ${th} one open question this week, then let them carry the conversation.`);
+  const notesHTML = notes.length ? notes.slice(0, 4).map(n => `<li>${n.txt}</li>`).join('') : `<li>💅 Honestly? Timmy has no notes. You text like someone who's comfortable, consistent and kind. Keep doing exactly that.</li>`;
+  return `<p class="lead">${lead}</p>
+    <h3>🎯 Your next moves</h3><ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul>
+    <h3>🪞 Timmy's honest notes on you</h3><ul class="list">${notesHTML}</ul>
+    <h3>🏆 This week's challenge</h3><div class="challenge">${challenge}</div>`;
+}
+
 /* ---------- report ---------- */
 function gauge(sc) {
   return `<svg class="gauge" viewBox="0 0 300 170" role="img" aria-label="Score ${sc} out of 100">
@@ -839,10 +943,12 @@ function showR(r, msgs) {
           <p class="small">How strongly ${esc(them.split(' ')[0])} shows each sign, scored out of 10. This is all about them, not compared with you.</p>
           ${(r.abs || r.sig).map(s => `<div class="sig"><span>${s.k}${s.d ? `<small>${esc(s.d)}</small>` : ''}</span><div class="meter"><i style="width:${Math.max(4, Math.round(s.v * 100))}%"></i></div><span>${signDot(s.v)} ${Math.round(s.v * 10)}</span></div>`).join('')}
           <p class="small">They usually reply in ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. You reply in ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
+          ${tip(r, 'signs')}
         </div>
         <div class="card ch" id="c4"><p class="chn">Chapter 4</p><h2>🗣️ ${chName()}</h2>
           ${chLanguage(r)}
           <p class="small">${esc(them.split(' ')[0])} texts the most around ${(E.peakHour % 12 || 12)}${E.peakHour < 12 ? 'am' : 'pm'} ⏰</p>
+          ${tip(r, 'lang')}
         </div>
         <div class="card ch" id="c5"><p class="chn">Chapter 5</p><h2>💫 The Moments</h2>
           ${chMoments(r)}
@@ -853,18 +959,22 @@ function showR(r, msgs) {
           <div class="legend"><i style="background:#ff4f8b"></i>${esc(them)}<i style="background:#8f99ff"></i>You</div>
           ${heatmap(r)}
           <p>${r.trend}. ${recent > before * 1.15 ? 'They\'ve been texting more these last two weeks 👀' : recent < before * .85 ? 'They\'ve gone a bit quieter these last two weeks.' : 'Same energy as usual lately.'}</p>
+          ${tip(r, 'timeline')}
         </div>
         <div class="card ch" id="c7"><p class="chn">Chapter 7</p><h2>🎭 Texting Personalities</h2>
           ${chPersonas(r)}
+          ${tip(r, 'persona')}
         </div>
         <div class="card ch" id="c8"><p class="chn">Chapter 8</p><h2>🚦 Green &amp; Red Flags</h2>
           ${chFlags(r)}
+          ${tip(r, 'flags')}
         </div>
         <div class="card ch" id="c9"><p class="chn">Chapter 9</p><h2>🧾 The Receipts</h2>
           ${chReceipts(r)}
+          ${tip(r, 'receipts')}
         </div>
         <div class="card ch" id="c10"><p class="chn">Chapter 10</p><h2>💅 What You're Doing Right</h2><ul class="list">${wins(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
-        <div class="card ch" id="c11"><p class="chn">Chapter 11</p><h2>👉 Your Next Move</h2><ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="card ch" id="c11"><p class="chn">Chapter 11</p><h2>👉 Your Next Move</h2>${(() => { try { return chNextMove(r); } catch (e) { return `<ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul>`; } })()}</div>
       </div>
     </div>
     ${msgs ? '<div class="row"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who\'s who 🔄</button></div>' : ''}`;
