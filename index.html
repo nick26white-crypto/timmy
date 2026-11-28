@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2433e8">
 <meta name="description" content="Do they love you? Drop your WhatsApp chat and Timmy reads the signs. Runs on your phone, nothing uploaded.">
 <meta property="og:title" content="Timmy: do they love you? 👀">
-<meta property="og:description" content="Drop your chat. Timmy reads every message and tells you how into you they really are.">
+<meta property="og:description" content="Drop your chat. Timmy reads every message and tells you how much they really care.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -136,7 +136,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
   <header class="band"><div class="in hero">
     <div>
       <h1>Do they love you? 👀</h1>
-      <p>Drop your chat. Timmy reads every single message and tells you how into you they <i>really</i> are 💯</p>
+      <p>Drop your chat. Timmy reads every single message and tells you how much they <i>really</i> care 💯</p>
       <a class="btn" href="#start">Try it now ✨</a>
       <div class="tiny">🔒 Your chat never leaves your phone · Free score · Full report £1.99</div>
     </div>
@@ -197,7 +197,7 @@ ul.list li{padding:12px 14px;border:2px solid var(--line);border-radius:14px;mar
   <div class="wrap">
     <a class="back" href="#">← Back</a>
     <div class="card" id="setup">
-      <h2>Let's see if they love you 👀</h2>
+      <h2 id="setup-h">Let's see if they love you 👀</h2>
       <ol>
         <li>Open the chat in <b>WhatsApp</b> and tap their name at the top.</li>
         <li>Scroll down and tap <b>Export chat</b>, then <b>Without media</b>.</li>
@@ -420,7 +420,7 @@ function title(r) {
   const h = r.E.peakHour, hl = (h % 12 || 12) + (h < 12 ? ' A.M.' : ' P.M.');
   const pet = r.E.petTop.them[0] ? r.E.petTop.them[0][0] : 'Hey You';
   const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
-  const noun = r.sc >= 82 ? 'Fan Club' : r.sc >= 62 ? 'Slow Burn' : r.sc >= 40 ? 'Mixed Signals Society' : 'Waiting Room';
+  const noun = MODE === 'love' ? (r.sc >= 82 ? 'Fan Club' : r.sc >= 62 ? 'Slow Burn' : r.sc >= 40 ? 'Mixed Signals Society' : 'Waiting Room') : (r.sc >= 82 ? 'Inner Circle' : r.sc >= 62 ? 'Day Ones' : r.sc >= 40 ? 'Catch-Up Club' : 'Long Lost Society');
   return `${cap(pet)}, ${r.them.split(' ')[0]} & the ${hl} ${noun}`;
 }
 
@@ -464,7 +464,7 @@ function showR(r, msgs) {
     </div>
     <div class="card score ch" id="c1">
       <p class="chn">Chapter 1 · free</p>
-      <p class="small">${MODE === 'love' ? 'How into you is…' : 'How much love from…'}</p>
+      <p class="small">${MODE === 'love' ? 'How into you is…' : 'How close you are with…'}</p>
       <h2>${esc(them)}</h2>
       ${gauge(r.sc)}
       <div class="band-name">${bn}</div>
@@ -572,7 +572,7 @@ const dz = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
-function setMode(m) { MODE = m; document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.m === m)); }
+function setMode(m) { MODE = m; const h = $('#setup-h'); if (h) h.textContent = { love: 'Let\'s see if they love you 👀', friend: 'Let\'s see how solid this friendship is 🫶', family: 'Let\'s see how close you really are 👨‍👩‍👧' }[m]; document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.m === m)); }
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setMode(c.dataset.mode || 'love')));
 setMode('love');
