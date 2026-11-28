@@ -445,7 +445,8 @@ function gauge(sc) {
     <circle cx="150" cy="150" r="12" fill="currentColor"/>
   </svg><div class="big" style="font-size:clamp(52px,11vw,68px);font-weight:800;line-height:1">${sc}<span style="font-size:.45em">%</span></div>`;
 }
-const CH = [['🔍', 'The Signs'], ['🗣️', 'Your Love Language'], ['📈', 'The Vibe Timeline'], ['💅', 'What You\'re Doing Right'], ['👉', 'Your Next Move']];
+const chName = () => MODE === 'love' ? 'Your Love Language' : 'How You Two Talk';
+const CH = () => [['🔍', 'The Signs'], ['🗣️', chName()], ['📈', 'The Vibe Timeline'], ['💅', 'What You\'re Doing Right'], ['👉', 'Your Next Move']];
 function askWho(msgs) {
   const [a, b] = people(msgs);
   go('report');
@@ -473,7 +474,7 @@ function showR(r, msgs) {
       <p class="kick">Your report is ready 🍿</p>
       <h1>${esc(r.title)}</h1>
       <p class="small">Inside:</p>
-      <ol class="toc">${CH.map(([e, t], i) => `<li><a href="#c${i + 2}">${e} ${t}</a><span>${unlocked ? '✅' : '🔒'}</span></li>`).join('')}</ol>
+      <ol class="toc">${CH().map(([e, t], i) => `<li><a href="#c${i + 2}">${e} ${t}</a><span>${unlocked ? '✅' : '🔒'}</span></li>`).join('')}</ol>
     </div>
     <div class="card score ch" id="c1">
       <p class="chn">Chapter 1 · free</p>
@@ -489,7 +490,7 @@ function showR(r, msgs) {
     <div class="lock ${unlocked ? '' : 'locked'}">
       <div class="gate">
         <div style="font-weight:700">Unlock all 5 chapters 🔓</div>
-        <p class="small">The signs, your love language, the vibe timeline, what you're doing right and your next move.</p>
+        <p class="small">The signs, ${MODE === 'love' ? 'your love language' : 'how you two talk'}, the vibe timeline, what you're doing right and your next move.</p>
         ${passLive() ? `<button class="btn" id="usepass" type="button">${PASS.unlimited ? 'Unlock with my pass 🎟️' : `Use 1 of my ${PASS.remaining} reports 🎟️`}</button>`
           : `<div class="tiers">${TIERS.map(t => `<button type="button" class="tier${t.best ? ' best' : ''}" data-tier="${t.k}">${t.best ? '<em>Most popular</em>' : ''}<b>${t.n}</b><span class="tp">${t.p}</span><small>${t.d}</small></button>`).join('')}</div>`}
         <p class="small" id="payerr" role="alert"></p>
@@ -501,7 +502,7 @@ function showR(r, msgs) {
           ${r.sig.map(s => `<div class="sig"><span>${s.k}</span><div class="meter"><i style="width:${Math.round(s.v * 100)}%"></i><b></b></div><span>${s.v >= .58 ? '🟢' : s.v >= .42 ? '🟡' : '🔴'}</span></div>`).join('')}
           <p class="small">They usually reply in ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. You reply in ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
         </div>
-        <div class="card ch" id="c3"><p class="chn">Chapter 3</p><h2>🗣️ Your Love Language</h2>
+        <div class="card ch" id="c3"><p class="chn">Chapter 3</p><h2>🗣️ ${chName()}</h2>
           <div class="vs">
             <div><h3>${esc(them)} calls you</h3>${pets(E.petTop.them)}<h3 style="margin-top:10px">Their words</h3>${words(E.wordTop.them)}</div>
             <div><h3>You call them</h3>${pets(E.petTop.me)}<h3 style="margin-top:10px">Your words</h3>${words(E.wordTop.me)}</div>
