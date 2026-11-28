@@ -875,7 +875,7 @@ function sampleText() {
 async function api(path, body) {
   const res = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
   let data = {}; try { data = await res.json(); } catch (e) {}
-  if (!res.ok) throw new Error(data.error || 'Payments aren\'t available right now. Try again in a bit 🙏');
+  if (!res.ok) throw new Error(data.error || 'Timmy can\'t reach the server right now. Try again in a bit 🙏');
   return data;
 }
 async function buy(tier, btn) {
