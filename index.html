@@ -3,68 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timmy — chat reports</title>
+<meta name="theme-color" content="#2433e8">
+<meta name="description" content="Do they actually like you? Drop your WhatsApp chat and Timmy reads the signs. Runs on your phone, nothing uploaded.">
+<meta property="og:title" content="Timmy: do they like me? 👀">
+<meta property="og:description" content="Drop your chat. Timmy reads the signs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Timmy: do they like me?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cheeky, warm, honest — a friend who read your chat and has notes.
-   IDEA: a till receipt. "Read receipts" — Timmy prints your relationship's itemised bill.
-   PICTURE: Timmy (round character with specs) holding a long paper receipt that becomes the report.
-   COLOUR and TYPE: cobalt field, hot-pink accent, butter support; white paper. Rubik 800 + Inter.
-   LAYOUT: hero band with drop zone beside Timmy; receipt paper column below; stacks on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#2433e8,#0f1680);--paper:light-dark(#fff,#1b1d2e);--ink:light-dark(#15131d,#eceaf5);--muted:light-dark(#5f5b6e,#a6a3b8);--line:light-dark(#e7e4ee,#2f3147);--pink:#ff4f8b;--butter:#ffd84d;--a:#2433e8;--b:#ff4f8b}
+/* VOICE: a hype friend who's honest with you. Slangy, emoji-heavy, kind.
+   IDEA: a love-meter / fortune machine: put your chat in, get a score out.
+   PICTURE: Timmy holding a giant gauge; the result is that gauge, filled.
+   COLOUR and TYPE: cobalt field, hot pink, butter yellow; white cards. Rubik 800 + Inter.
+   LAYOUT: hero + drop card; result card with big gauge; locked breakdown below. */
+:root{color-scheme:light dark;--bg:light-dark(#2433e8,#0f1680);--paper:light-dark(#fff,#1b1d2e);--ink:light-dark(#15131d,#eceaf5);--muted:light-dark(#5f5b6e,#a6a3b8);--line:light-dark(#e7e4ee,#2f3147);--pink:#ff4f8b;--butter:#ffd84d;--blue:light-dark(#2433e8,#8f99ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:Rubik,system-ui,sans-serif}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1180px;margin:0 auto;color:#fff}
-.hero h1{font-size:clamp(40px,6vw,64px);line-height:1.02;margin:0 0 12px;font-weight:800;text-wrap:balance}
-.hero p{font-size:17px;max-width:34em;margin:0 0 20px;color:#e3e5ff}
-.drop{background:var(--paper);color:var(--ink);border-radius:18px;padding:22px;box-shadow:0 18px 0 -6px rgba(0,0,0,.18);border:3px dashed transparent;transition:border-color .2s}
-.drop.over{border-color:var(--pink)}
-.drop h2{font-size:20px;margin:0 0 6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1100px;margin:0 auto;color:#fff}
+.hero h1{font-size:clamp(40px,6.5vw,66px);line-height:1.02;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.hero>div>p{font-size:17px;max-width:32em;margin:0 0 20px;color:#e3e5ff}
+.card{background:var(--paper);color:var(--ink);border-radius:20px;padding:22px;box-shadow:0 16px 0 -6px rgba(0,0,0,.18)}
+.drop{border:3px dashed transparent;transition:border-color .2s}.drop.over{border-color:var(--pink)}
+.card h2{font-size:21px;margin:0 0 6px}
 .drop ol{margin:8px 0 14px;padding-left:20px;color:var(--muted);font-size:15px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 16px Inter,sans-serif;cursor:pointer;background:var(--pink);color:#fff;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn:focus-visible,input:focus-visible+label{outline:3px solid var(--butter);outline-offset:2px}
+.btn:focus-visible,label.btn:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.small,.drop p.small{font-size:13px;color:var(--muted)}
+.small,.card p.small{font-size:13px;color:var(--muted)}
 .err{color:#d6284f;font-weight:600;margin-top:10px}
-.timmy{width:100%;max-width:380px;justify-self:center}
-.paper{max-width:760px;margin:0 auto;background:var(--paper);border-radius:6px 6px 0 0;padding:clamp(20px,4vw,44px);position:relative;-webkit-mask:radial-gradient(10px at 50% 100%,#0000 98%,#000) 50% 100%/20px 100% repeat-x;mask:radial-gradient(10px at 50% calc(100% + 2px),#0000 98%,#000) 50%/20px 100% repeat-x;padding-bottom:56px}
-.paper h2{font-size:clamp(26px,4vw,34px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
-.paper h3{font-size:19px;margin:30px 0 8px;padding-top:18px;border-top:2px dashed var(--line)}
-.who{font-weight:700}.wa{color:var(--a)}.wb{color:var(--b)}
-@media(prefers-color-scheme:dark){.wa{color:#8f99ff}}:root[data-theme=dark] .wa{color:#8f99ff}:root[data-theme=light] .wa{color:#2433e8}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
-.tile{border:2px solid var(--line);border-radius:12px;padding:12px}
-.tile b{display:block;font:800 clamp(22px,4vw,28px)/1.1 Rubik,sans-serif;white-space:nowrap}
-.tile span{font-size:13px;color:var(--muted)}
-.split{display:flex;height:18px;border-radius:9px;overflow:hidden;margin:6px 0}
-.split i{display:block}
-table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--muted);font-weight:600}
-td.n,th.n{text-align:right;white-space:nowrap}
-.verdict{background:light-dark(#fff6d1,#2a2614);border-radius:12px;padding:14px 16px;margin:12px 0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.chip{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
-.bars{display:flex;align-items:flex-end;gap:2px;height:140px;margin-top:8px}
-.bars div{flex:1;display:flex;flex-direction:column-reverse}
-.bars i{display:block;width:100%}
-.legend{font-size:13px;color:var(--muted);margin-top:6px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}
+.timmy{width:100%;max-width:360px;justify-self:center}
+.wrap{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pick button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 19px Rubik,sans-serif;cursor:pointer}
+.pick button:hover,.pick button:focus-visible{border-color:var(--pink);outline:none}
+.score{text-align:center}
+.gauge{width:min(320px,100%);display:block;margin:6px auto 0}
+.band-name{font:800 clamp(26px,5vw,34px)/1.1 Rubik,sans-serif;margin:4px 0}
+.trend{display:inline-block;border-radius:999px;padding:4px 12px;background:light-dark(#fff6d1,#2a2614);font-weight:600;font-size:14px;margin:6px 0 10px}
+.sig{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.meter{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--pink),var(--butter));border-radius:6px}
+.meter b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--muted);opacity:.5}
+.sig span:last-child{text-align:right;font-weight:600;white-space:nowrap}
+ul.list{padding:0;margin:8px 0;list-style:none}
+ul.list li{padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin:8px 0}
 .lock{position:relative}
-.lock.locked .paid{filter:blur(7px);pointer-events:none;user-select:none;max-height:420px;overflow:hidden}
+.lock.locked .paid{filter:blur(7px);pointer-events:none;user-select:none;max-height:380px;overflow:hidden}
 .gate{display:none}
-.lock.locked .gate{display:block;position:absolute;left:0;right:0;top:80px;margin:auto;max-width:440px;background:var(--paper);border:3px solid var(--pink);border-radius:16px;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.lock.locked .gate{display:block;position:absolute;left:0;right:0;top:50px;margin:auto;width:min(420px,92%);z-index:2;background:var(--paper);border:3px solid var(--pink);border-radius:18px;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .gate .big{font-size:36px;font-weight:800;margin:4px 0}
-footer{max-width:760px;margin:0 auto;color:#d5d8ff;font-size:13px;padding:28px 16px 48px}
-footer a{color:#fff}
+footer{max-width:720px;margin:0 auto;color:#d5d8ff;font-size:13px;padding:28px 16px 48px}
 .hide{display:none}
-@media(max-width:600px){.hero{grid-template-columns:1fr}.timmy{max-width:220px;order:-1}table{font-size:13px}}
-@media(prefers-reduced-motion:no-preference){.blink{animation:blink 4s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}}
+@media(max-width:640px){.hero{grid-template-columns:1fr}.timmy{max-width:200px;order:-1}.sig{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.needle{transition:transform 1.2s cubic-bezier(.2,1.4,.4,1)}}
 </style>
 </head>
 <body>
@@ -72,14 +70,14 @@ footer a{color:#fff}
 <header class="band">
   <div class="hero">
     <div>
-      <h1>Timmy read your chat 👀 and has thoughts.</h1>
-      <p>Who's the yapper 🗣️ Who's down bad 🥺 Who says sorry first 🙏 Drop your WhatsApp chat and Timmy spills the tea. Free preview, full receipt for £2.49 🧾</p>
-      <div class="drop" id="drop">
+      <h1>Do they actually like you? 👀</h1>
+      <p>Drop your WhatsApp chat. Timmy reads the signs: who texts first, how fast they reply, if they ask about you, if they make plans. Then you get the score 💯</p>
+      <div class="card drop" id="drop">
         <h2>Drop the chat 📲</h2>
         <ol>
-          <li>In WhatsApp, open the chat and tap the name at the top.</li>
-          <li>Choose <b>Export chat</b>, then <b>Without media</b>.</li>
-          <li>Save the .zip or .txt file and add it here.</li>
+          <li>Open the chat in WhatsApp and tap their name at the top.</li>
+          <li>Tap <b>Export chat</b>, then <b>Without media</b>.</li>
+          <li>Save it, then add it here.</li>
         </ol>
         <div class="row">
           <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip" class="hide">
@@ -90,268 +88,240 @@ footer a{color:#fff}
         <div class="err" id="err" role="alert"></div>
       </div>
     </div>
-    <svg class="timmy" viewBox="0 0 320 360" role="img" aria-label="Timmy, a round character in glasses, holding a long paper receipt">
-      <ellipse cx="160" cy="338" rx="110" ry="14" fill="#000" opacity=".18"/>
-      <path d="M196 150 h92 v190 l-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8z" fill="#fff"/>
-      <path d="M196 150 h92 v16 h-92z" fill="#e8e6ee"/>
-      <g fill="#c9c6d6"><rect x="208" y="184" width="52" height="6" rx="3"/><rect x="208" y="200" width="66" height="6" rx="3"/><rect x="208" y="216" width="40" height="6" rx="3"/><rect x="208" y="244" width="66" height="6" rx="3"/><rect x="208" y="260" width="50" height="6" rx="3"/></g>
-      <rect x="208" y="288" width="66" height="10" rx="3" fill="#ff4f8b"/>
-      <circle cx="140" cy="196" r="118" fill="#ffd84d"/>
-      <path d="M40 220 a118 118 0 0 0 200 40 a130 130 0 0 1-200-40z" fill="#f2b92a"/>
-      <circle cx="104" cy="98" r="40" fill="#fff" opacity=".35"/>
-      <g class="blink" style="transform-origin:140px 176px">
-        <circle cx="106" cy="176" r="12" fill="#15131d"/><circle cx="174" cy="176" r="12" fill="#15131d"/>
-      </g>
-      <g fill="none" stroke="#15131d" stroke-width="6"><circle cx="106" cy="176" r="28"/><circle cx="174" cy="176" r="28"/><path d="M134 176h12"/></g>
-      <path d="M116 236 q24 22 48 0" fill="none" stroke="#15131d" stroke-width="7" stroke-linecap="round"/>
-      <circle cx="82" cy="220" r="12" fill="#ff4f8b" opacity=".45"/><circle cx="198" cy="220" r="12" fill="#ff4f8b" opacity=".45"/>
-      <path d="M236 230 q-6 -30 -20 -50" stroke="#f2b92a" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <svg class="timmy" viewBox="0 0 320 340" role="img" aria-label="Timmy, a round yellow character in glasses, holding a heart">
+      <ellipse cx="160" cy="322" rx="110" ry="14" fill="#000" opacity=".18"/>
+      <circle cx="160" cy="180" r="124" fill="#ffd84d"/>
+      <path d="M50 210 a124 124 0 0 0 216 40 a136 136 0 0 1 -216 -40z" fill="#f2b92a"/>
+      <circle cx="118" cy="86" r="42" fill="#fff" opacity=".35"/>
+      <circle cx="124" cy="162" r="12" fill="#15131d"/><circle cx="196" cy="162" r="12" fill="#15131d"/>
+      <g fill="none" stroke="#15131d" stroke-width="6"><circle cx="124" cy="162" r="29"/><circle cx="196" cy="162" r="29"/><path d="M153 162h14"/></g>
+      <path d="M134 220 q26 22 52 0" fill="none" stroke="#15131d" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="96" cy="206" r="13" fill="#ff4f8b" opacity=".45"/><circle cx="224" cy="206" r="13" fill="#ff4f8b" opacity=".45"/>
+      <path d="M262 230c-14-18-46-10-40 14 4 16 28 30 40 40 12-10 36-24 40-40 6-24-26-32-40-14z" fill="#ff4f8b"/>
+      <path d="M244 234c-6 2-8 8-6 12" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
     </svg>
   </div>
 </header>
 
 <main class="band" style="padding-top:0">
-  <div class="paper" id="out" aria-live="polite"></div>
+  <div class="wrap" id="out" aria-live="polite"></div>
 </main>
 
 <footer>
-  Timmy is 18+ only. Only drop chats you're actually in, and don't post someone's receipt without their OK 🙏 Timmy just counts patterns in your messages. It's for fun, not relationship advice.
+  Timmy is 18+ only. Only drop chats you're actually in, and don't post someone else's messages without their OK 🙏 Timmy reads texting patterns, not minds: the score is an estimate for fun, not a fact about anyone's feelings. The only real way to know is to ask them 🫶
 </footer>
 
 <script>
 {
-const PRICE = '£2.49';
-const PAYMENT_LINK = ''; // Stripe Payment Link (set its success URL to this page with #paid). Empty = demo mode.
+const PRICE = '£1.99';
+const PAYMENT_LINK = ''; // Stripe Payment Link; set its success URL to this page + #paid. Empty = demo mode.
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n.toLocaleString('en-GB');
-const med = a => { if (!a.length) return 0; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 let unlocked = location.hash === '#paid';
+let chat = null, sampleMode = false;
 
-/* ---------- zip reading (no libraries) ---------- */
+/* ---------- zip (no libraries) ---------- */
 async function readZip(buf) {
-  const v = new DataView(buf), u8 = new Uint8Array(buf);
-  let e = -1;
+  const v = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error('That zip file looks damaged.');
-  const count = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
-  const entries = [];
+  if (e < 0) throw new Error('That zip looks broken 😬 Try exporting again.');
+  const count = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const ents = [];
   for (let k = 0; k < count; k++) {
     if (v.getUint32(p, true) !== 0x02014b50) break;
-    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true);
-    const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
-    entries.push({ name, method, csize, off }); p += 46 + nlen + xlen + clen;
+    const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true);
+    ents.push({ name: new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen)), method: v.getUint16(p + 10, true), csize: v.getUint32(p + 20, true), off: v.getUint32(p + 42, true) });
+    p += 46 + nlen + xlen + clen;
   }
-  const txt = entries.filter(x => /\.txt$/i.test(x.name) && !/__MACOSX/.test(x.name));
-  const ent = txt.find(x => /chat/i.test(x.name)) || txt[0];
-  if (!ent) throw new Error('No chat text file found inside that zip.');
-  const lo = ent.off, start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
-  const data = u8.subarray(start, start + ent.csize);
+  const txt = ents.filter(x => /\.txt$/i.test(x.name) && !/__MACOSX/.test(x.name)), ent = txt.find(x => /chat/i.test(x.name)) || txt[0];
+  if (!ent) throw new Error('No chat found in that zip 🤔');
+  const lo = ent.off, st = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u8.subarray(st, st + ent.csize);
   if (ent.method === 0) return new TextDecoder().decode(data);
-  if (ent.method !== 8 || !('DecompressionStream' in window)) throw new Error('This browser can\'t open that zip. Unzip it and add the .txt file instead.');
-  const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return await new Response(ds).text();
+  if (ent.method !== 8 || !('DecompressionStream' in window)) throw new Error('Your browser can\'t open zips. Unzip it and add the .txt instead.');
+  return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
 
-/* ---------- WhatsApp parsing (iOS + Android, DMY/MDY, 12/24h) ---------- */
+/* ---------- WhatsApp parsing ---------- */
 const IOS = /^\[(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?\]\s([^:]{1,60}?):\s?([\s\S]*)$/i;
 const AND = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?\s[-–]\s([^:]{1,60}?):\s?([\s\S]*)$/i;
 function parse(text) {
   const raw = [];
   for (let line of text.replace(/\r/g, '').split('\n')) {
-    line = line.replace(/[‎‏‪-‮]/g, '').replace(/[  ]/g, ' ');
+    line = line.replace(/[‎‏‪-‮]/g, '').replace(/[  ]/g, ' ').replace(/[’‘]/g, "'");
     const m = line.match(IOS) || line.match(AND);
     if (m) raw.push({ d: [+m[1], +m[2], +m[3]], h: +m[4], mi: +m[5], s: +(m[6] || 0), ap: m[7], w: m[8].trim(), x: m[9] });
     else if (raw.length) raw[raw.length - 1].x += '\n' + line;
   }
-  if (raw.length < 20) throw new Error('Timmy couldn\'t read that file. Make sure it\'s a WhatsApp chat export.');
+  if (raw.length < 20) throw new Error('Timmy couldn\'t read that 😵 Make sure it\'s a WhatsApp export with at least a few messages.');
   const mdy = !raw.some(r => r.d[0] > 12) && raw.some(r => r.d[1] > 12);
   return raw.map(r => {
-    let [a, b, y] = r.d; if (y < 100) y += 2000;
-    const day = mdy ? b : a, mon = mdy ? a : b; let h = r.h;
+    let [a, b, y] = r.d; if (y < 100) y += 2000; let h = r.h;
     if (r.ap) { const pm = /p/i.test(r.ap); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
-    return { t: new Date(y, mon - 1, day, h, r.mi, r.s), w: r.w, x: r.x };
+    return { t: new Date(y, (mdy ? a : b) - 1, mdy ? b : a, h, r.mi, r.s), w: r.w, x: r.x };
   }).filter(m => !isNaN(m.t));
 }
+function people(msgs) {
+  const c = {}; msgs.forEach(m => c[m.w] = (c[m.w] || 0) + 1);
+  const p = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  if (p.length < 2) throw new Error('Timmy needs a chat with two people in it 👥');
+  return p.slice(0, 2);
+}
 
-/* ---------- analysis ---------- */
-const SYS = /omitted|end-to-end encrypted|deleted this message|message was deleted|missed (voice|video) call|^(voice|video) call|blocked this|unblocked this|^null$|changed (the|their)|security code/i;
-const STOP = new Set('the a an i to and you it of is in that for on me my be just so was im i\'m its it\'s but have not at with x xx xxx this are do like what if we u no yeah yes ok okay can get go oh too all up out about know your then one did dont don\'t think will haha now there got as how when or from would want they he she her him really more been well yeh ye ur lol hey thats that\'s too also some see had going gonna need time good nice day today cause because tho though didn\'t didn didnt can\'t cant ill i\'ll i\'ve ive youre you\'re let way back still much why where who could should our them us here'.split(' '));
-const PET = /\b(babes?|baby|bae|hun|hunny|honey|darling|sweetheart|sweetie|my love|boo|angel|gorgeous)\b/gi;
-const R = {
-  sorry: /\bsorry\b|\bapologi/i, love: /\blove (you|u)\b|\bily\b/i, proud: /\bproud of (you|u)\b/i,
-  ok: /\b(are )?(you|u) (ok|okay|alright)\b|everything ok/i, q: /\?/,
-  heat: /\bfuck|\bliar\b|\btrust\b|\bover it\b|leave me|\bbullshit\b|\bpiss off\b|\bselfish\b|\blied\b|\bpromised?\b|\bwhatever\b|\bdone with\b/i,
-  aff: /love (you|u)|miss (you|u)|❤|🥰|😘|😍|proud of (you|u)|\bcute\b|gorgeous|beautiful/i
-};
-const EMO = /\p{Extended_Pictographic}/gu;
-function analyse(all) {
-  const tally = {}; all.forEach(m => tally[m.w] = (tally[m.w] || 0) + 1);
-  const ppl = Object.keys(tally).sort((a, b) => tally[b] - tally[a]);
-  if (ppl.length < 2) throw new Error('Timmy needs a chat with at least two people in it.');
-  const [A, B] = ppl, group = ppl.length > 2;
-  const msgs = all.filter(m => m.w === A || m.w === B);
-  const P = {}; [A, B].forEach(p => P[p] = { n:0, words:0, texts:0, first:0, last:0, init:0, rt:[], sorry:0, love:0, proud:0, ok:0, q:0, emo:0, late:0, media:0, del:0, runs5:0, pet:{}, wordc:{} });
-  const byDay = {}, weeks = {}, t0 = msgs[0].t;
+/* ---------- signals ---------- */
+const SYS = /omitted|end-to-end encrypted|deleted this message|message was deleted|missed (voice|video) call|^(voice|video) call|blocked this|unblocked this|^null$|security code|changed (the|their)/i;
+const Q = /\?/;
+const PLAN = /\b(let'?s|we should|wanna (go|meet|hang|get|grab)|want to (go|meet|hang|get|grab)|fancy (a|going|meeting|getting)|when (are|r) (you|u) free|(you|u) free (on|this|tomorrow|tonight|later)|come (over|round)|see (you|u) (soon|tomorrow|later|then|on)|this weekend|hang out|meet up|grab (a|some)|date)\b/i;
+const AFF = /❤|🥰|😘|😍|💕|💖|💗|🫶|😊|\bmiss (you|u)\b|\bcute\b|\bgorgeous\b|\bbeautiful\b|\bhandsome\b|\bfit\b|\blove (you|u)\b|\bxx/i;
+function stats(msgs, me, them) {
+  const S = {}; [me, them].forEach(p => S[p] = { n: 0, texts: 0, words: 0, first: 0, init: 0, rt: [], q: 0, plan: 0, aff: 0, runs5: 0, days: new Set() });
+  const two = msgs.filter(m => m.w === me || m.w === them), byDay = {};
   let run = 1;
-  msgs.forEach((m, i) => {
-    const s = P[m.w], x = m.x.trim(), sys = SYS.test(x);
-    s.n++;
-    if (/omitted/i.test(x)) s.media++;
-    if (/deleted this message|message was deleted/i.test(x)) s.del++;
-    if (m.t.getHours() < 5) s.late++;
-    const dk = m.t.toDateString(); (byDay[dk] = byDay[dk] || []).push(m);
-    const wk = Math.floor((m.t - t0) / 6048e5); const W = weeks[wk] = weeks[wk] || { a:0, b:0, n:0 }; W.n++;
-    if (i === 0 || m.t - msgs[i - 1].t >= 144e5) s.init++;
-    if (i > 0 && msgs[i - 1].w !== m.w) { const dt = (m.t - msgs[i - 1].t) / 6e4; if (dt < 720 && dt >= 0) s.rt.push(dt); }
-    if (i > 0 && msgs[i - 1].w === m.w) run++; else { if (i > 0 && run >= 5) P[msgs[i - 1].w].runs5++; run = 1; }
-    if (sys) return;
+  two.forEach((m, i) => {
+    const s = S[m.w], x = m.x.trim(), prev = two[i - 1];
+    s.n++; s.days.add(m.t.toDateString());
+    (byDay[m.t.toDateString()] = byDay[m.t.toDateString()] || m.w);
+    if (!prev || m.t - prev.t >= 144e5) s.init++;
+    if (prev && prev.w !== m.w) { const dt = (m.t - prev.t) / 6e4; if (dt >= 0 && dt < 720) s.rt.push(dt); }
+    if (prev && prev.w === m.w) run++; else { if (prev && run >= 5) S[prev.w].runs5++; run = 1; }
+    if (SYS.test(x)) return;
     s.texts++; s.words += x.split(/\s+/).filter(Boolean).length;
-    for (const k of ['sorry', 'love', 'proud', 'ok', 'q']) if (R[k].test(x)) s[k]++;
-    if (R.heat.test(x)) W[m.w === A ? 'a' : 'b']++;
-    s.emo += (x.match(EMO) || []).length;
-    (x.match(PET) || []).forEach(p => { p = p.toLowerCase(); s.pet[p] = (s.pet[p] || 0) + 1; });
-    (x.toLowerCase().replace(/’/g, "'").match(/[a-z']{3,}/g) || []).forEach(w => { if (!STOP.has(w) && !/^ha(ha)+h?$/.test(w) && w !== 'https') s.wordc[w] = (s.wordc[w] || 0) + 1; });
+    if (Q.test(x)) s.q++; if (PLAN.test(x)) s.plan++; if (AFF.test(x)) s.aff++;
   });
-  if (run >= 5) P[msgs[msgs.length - 1].w].runs5++;
-  const days = Object.values(byDay);
-  days.forEach(d => { P[d[0].w].first++; P[d[d.length - 1].w].last++; });
-  const busiest = days.reduce((b, d) => d.length > b.length ? d : b, []);
-  const nW = Math.floor((msgs[msgs.length - 1].t - t0) / 6048e5) + 1;
-  const series = Array.from({ length: nW }, (_, k) => weeks[k] || { a:0, b:0, n:0 });
-  [A, B].forEach(p => { const s = P[p]; s.med = med(s.rt); s.fast = s.rt.length ? s.rt.filter(x => x < 1).length / s.rt.length : 0; s.avgw = s.texts ? s.words / s.texts : 0;
-    s.topPet = Object.entries(s.pet).sort((a, b) => b[1] - a[1])[0]; s.top = Object.entries(s.wordc).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]); });
-  return { A, B, P, group, others: ppl.length - 2, total: msgs.length, start: t0, end: msgs[msgs.length - 1].t, days: days.length,
-    span: Math.round((msgs[msgs.length - 1].t - t0) / 864e5) + 1, busiest: { d: busiest[0].t, n: busiest.length }, series };
+  if (run >= 5 && two.length) S[two[two.length - 1].w].runs5++;
+  Object.values(byDay).forEach(w => S[w].first++);
+  [me, them].forEach(p => { const s = S[p]; s.med = med(s.rt); s.avgw = s.texts ? s.words / s.texts : 0; });
+  return { S, two, totalDays: Object.keys(byDay).length };
+}
+const share = (a, b) => (a + b) > 0 ? a / (a + b) : .5;
+function score(msgs, me, them) {
+  const { S, two, totalDays } = stats(msgs, me, them), M = S[me], T = S[them];
+  const end = two[two.length - 1].t, cut = new Date(+end - 14 * 864e5);
+  const recent = two.filter(m => m.t >= cut), older = two.filter(m => m.t < cut);
+  const sh = arr => arr.length ? arr.filter(m => m.w === them).length / arr.length : .5;
+  const trendD = older.length > 30 && recent.length > 15 ? sh(recent) - sh(older) : 0;
+  const sig = [
+    { k: '☀️ Texts first', v: share(T.first + T.init, M.first + M.init), w: 20 },
+    { k: '⚡ Reply speed', v: share(M.med + .5, T.med + .5), w: 15 },
+    { k: '❓ Asks about you', v: share(T.q / Math.max(T.texts, 1), M.q / Math.max(M.texts, 1)), w: 15 },
+    { k: '📅 Makes plans', v: (T.plan + M.plan) < 3 ? .5 : share(T.plan, M.plan), w: 12 },
+    { k: '🥰 Affection', v: (T.aff + M.aff) < 3 ? .5 : share(T.aff, M.aff), w: 13 },
+    { k: '📝 Effort', v: share(T.avgw, M.avgw), w: 10 },
+    { k: '💬 Keeps it going', v: share(T.n, M.n), w: 10 },
+    { k: '📈 Recent vibe', v: clamp(.5 + trendD * 2.5, 0, 1), w: 5 }
+  ];
+  const raw = sig.reduce((a, s) => a + s.v * s.w, 0) / sig.reduce((a, s) => a + s.w, 0);
+  let sc = 70 + (raw - .5) * 150;
+  if (T.med > 240) sc -= 10;
+  if (T.first / Math.max(totalDays, 1) < .15) sc -= 8;
+  sc = Math.round(clamp(sc, 4, 98));
+  const trend = trendD > .05 ? '📈 Warming up lately' : trendD < -.05 ? '📉 Cooling off lately' : '➡️ Steady lately';
+  return { sc, sig, trend, trendD, M, T, me, them, n: two.length };
+}
+function bandOf(sc) {
+  if (sc >= 82) return ['😍 Obsessed with you', 'They are SO into you. The signs are everywhere.'];
+  if (sc >= 62) return ['🥰 Into you', 'The interest is real. They match your energy.'];
+  if (sc >= 40) return ['🤔 Mixed signals', 'Some green flags, some "hmm". Could go either way.'];
+  return ['🧊 Not feeling it rn', 'The signs aren\'t strong right now. That\'s info, not a verdict on you.'];
+}
+function wins(r) {
+  const M = r.M, T = r.T, out = [];
+  if (M.q / Math.max(M.texts, 1) >= .05) out.push('❓ You ask them stuff, so they know you\'re actually interested in them.');
+  if (M.runs5 <= Math.max(2, T.runs5)) out.push('🧘 You don\'t flood the chat. Calm energy is attractive.');
+  const ms = M.n / (M.n + T.n); if (ms > .4 && ms < .6) out.push('⚖️ You match their energy. Not too much, not too little.');
+  if (M.plan >= 2) out.push('📅 You suggest plans instead of just texting forever.');
+  if (M.aff >= 3) out.push('🥰 You\'re not afraid to show you like them.');
+  if (M.avgw >= 6) out.push('📝 You give proper replies, not just "haha" and "lol".');
+  if (M.days.size >= 5) out.push('📆 You show up consistently.');
+  if (!out.length) out.push('💪 You put yourself out there. That takes guts.');
+  return out.slice(0, 3);
+}
+function steps(r) {
+  const sc = r.sc, M = r.M, T = r.T, out = [];
+  if (sc >= 82) { out.push('📅 Stop analysing and make a plan. Pick a day and a place and ask them.'); out.push('😌 You can relax. You don\'t need to overthink every text.'); }
+  else if (sc >= 62) { out.push('📅 Suggest something specific ("drinks Thursday?"). Their answer tells you more than any score.'); if (T.plan > M.plan) out.push('🙌 They keep suggesting plans. Say yes and lock one in.'); }
+  else if (sc >= 40) { out.push('🎯 Make one clear plan. If they say yes or offer another day, game on. If they dodge it twice, that\'s your answer.'); out.push('⏸️ Match their pace. Reply when you want to, but don\'t double-text to fill silence.'); }
+  else { out.push('🧘 Let them reach out next. If they don\'t, that tells you what you need to know.'); out.push('🫶 Protect your peace. Don\'t send the long paragraph, and put that energy into people who show up for you.'); }
+  if (r.trendD < -.05 && sc >= 40) out.push('📉 They\'ve been quieter lately. Give it a few days. Life happens, so don\'t spiral.');
+  if (M.runs5 > T.runs5 * 2 + 2) out.push('📱 Ease up on the five-in-a-row texts. One message is enough.');
+  out.push('💬 Still not sure? Just ask them. Honesty is the biggest green flag 💚');
+  return out.slice(0, 4);
 }
 
-/* ---------- Timmy's opinions ---------- */
-const share = (a, b) => (a + b) ? a / (a + b) : .5;
-const ROLES = [
-  ['☀️ Good Morning Texter', 'texts first every day', s => s.first],
-  ['🌙 Last Word', 'always gets the final message', s => s.last],
-  ['🙏 Sorry Machine', 'says sorry way more', s => s.sorry],
-  ['⚡ Down Bad', 'replies in seconds', s => 1 / (s.med + .5)],
-  ['🦉 3am Thinker', 'texts after midnight', s => s.late],
-  ['📜 Paragraph Sender', 'writes essays', s => s.avgw],
-  ['✨ Emoji Hoarder', 'can\'t text without emojis', s => s.emo],
-  ['🕵️ FBI Agent', 'asks all the questions', s => s.q],
-  ['📱 Double Texter', 'sends five texts in a row', s => s.runs5],
-  ['📣 Hype Man', 'checks in and says "proud of you"', s => s.proud + s.ok],
-  ['📸 Photo Dumper', 'sends all the pics', s => s.media],
-];
-function roles(r, me, them) {
-  return ROLES.map(([n, d, f]) => [n, d, share(f(r.P[me]), f(r.P[them]))]).filter(x => x[2] > .56).sort((a, b) => b[2] - a[2]).slice(0, 3);
+/* ---------- render ---------- */
+function gauge(sc) {
+  return `<svg class="gauge" viewBox="0 0 300 170" role="img" aria-label="Score ${sc} out of 100">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8fb3ff"/><stop offset=".5" stop-color="#ffd84d"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient></defs>
+    <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="url(#g)" stroke-width="26" stroke-linecap="round"/>
+    <g class="needle" style="transform-origin:150px 150px;transform:rotate(-90deg)" id="needle"><path d="M146 150 L150 48 L154 150z" fill="currentColor"/></g>
+    <circle cx="150" cy="150" r="12" fill="currentColor"/>
+    <text x="26" y="168" font-size="12" fill="currentColor" opacity=".6">🧊</text><text x="262" y="168" font-size="12" fill="currentColor" opacity=".6">😍</text>
+  </svg><div class="big" style="font-size:clamp(48px,10vw,64px);font-weight:800;line-height:1">${sc}<span style="font-size:.45em">%</span></div>`;
 }
-function care(r) {
-  const a = r.P[r.A], b = r.P[r.B];
-  const parts = [share(a.n, b.n), share(a.first, b.first), share(a.init, b.init), share(1 / (a.med + .5), 1 / (b.med + .5)), share(a.love + a.proud + a.ok, b.love + b.proud + b.ok), share(a.q, b.q)];
-  return Math.round(parts.reduce((x, y) => x + y, 0) / parts.length * 100);
-}
-function careLine(r, c) {
-  const lead = c >= 50 ? r.A : r.B, pct = Math.max(c, 100 - c);
-  if (pct < 53) return `🤝 It's giving equal effort. Nobody's more down bad, you just show it differently.`;
-  if (pct < 58) return `👀 Lowkey ${esc(lead)} is putting in a bit more. More first texts, faster replies, more check-ins.`;
-  return `🚩 ${esc(lead)} is carrying this whole chat. Effort score ${pct}–${100 - pct}, no cap.`;
-}
-
-/* ---------- rendering ---------- */
-const D = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const nm = (r, p) => `<span class="who ${p === r.A ? 'wa' : 'wb'}">${esc(p)}</span>`;
-function render(r, sample) {
-  const a = r.P[r.A], b = r.P[r.B], c = care(r), sa = Math.round(a.n / r.total * 100);
-  const row = (label, f, fmtf = fmt) => `<tr><td>${label}</td><td class="n">${fmtf(f(a))}</td><td class="n">${fmtf(f(b))}</td></tr>`;
-  const mins = x => x < 1 ? Math.round(x * 60) + ' sec' : x.toFixed(1) + ' min';
-  const maxH = Math.max(1, ...r.series.map(w => w.a + w.b));
-  const top = (p, s) => s.top.length ? s.top.map(w => `<span class="chip">${esc(w)}</span>`).join('') : '<span class="small">Not enough words yet 🤏</span>';
-  const roleHTML = p => { const rs = roles(r, p, p === r.A ? r.B : r.A); return rs.length ? rs.map(x => `<span class="chip"><b>${x[0]}</b>: ${x[1]}</span>`).join('') : '<span class="chip">⚖️ Perfectly balanced, as all things should be</span>'; };
-  const peak = r.series.reduce((m, w, i) => (w.a + w.b) > (r.series[m].a + r.series[m].b) ? i : m, 0);
-  const peakDate = new Date(+r.start + peak * 6048e5);
-  const pet = s => s.topPet ? `"${esc(s.topPet[0])}" ×${fmt(s.topPet[1])}` : 'none';
-  $('#out').innerHTML = `
-    ${sample ? '<p class="small">Example chat: made-up messages between two made-up people.</p>' : ''}
-    ${r.group ? `<p class="small">This looks like a group chat. Timmy compared the two most active people and left out ${r.others} other${r.others > 1 ? 's' : ''}.</p>` : ''}
-    <h2>${nm(r, r.A)} &amp; ${nm(r, r.B)}: the receipt 🧾</h2>
-    <p class="small">${D(r.start)} – ${D(r.end)} · ${fmt(r.span)} days</p>
-    <div class="tiles">
-      <div class="tile"><b>${fmt(r.total)}</b><span>💬 messages over ${fmt(r.days)} days</span></div>
-      <div class="tile"><b>${fmt(Math.round(r.total / r.span))}</b><span>📈 texts a day</span></div>
-      <div class="tile"><b>${fmt(r.busiest.n)}</b><span>🔥 on your most chaotic day, ${D(r.busiest.d)}</span></div>
-    </div>
-    <div class="split" aria-label="Message share"><i style="width:${sa}%;background:var(--a)"></i><i style="width:${100 - sa}%;background:var(--b)"></i></div>
-    <p>${nm(r, r.A)} sends ${sa}% of the texts and ${nm(r, r.B)} sends ${100 - sa}%.</p>
-    <div class="verdict"><b>Who's more down bad? 🥺</b> ${unlocked ? careLine(r, c) : 'Timmy knows 🤐 Unlock the full receipt to find out.'}</div>
-    <div class="lock ${unlocked ? '' : 'locked'}">
-      <div class="gate">
-        <div>Full receipt 🧾</div><div class="big">${PRICE}</div>
-        <p class="small">Who's more down bad, your chat personalities, reply speeds, pet names, sorry count and the week it got spicy 🌶️ Pay once, no subscription.</p>
-        ${PAYMENT_LINK ? `<a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE} 🔓</a><p class="small">After paying, add your chat again on the page you're returned to.</p>`
-          : `<button class="btn" id="unlock" type="button">Unlock (demo: free) 🔓</button><p class="small">Payments aren't switched on yet.</p>`}
-      </div>
-      <div class="paid">
-        <h3>📊 The stats</h3>
-        <table><tr><th></th><th class="n">${nm(r, r.A)}</th><th class="n">${nm(r, r.B)}</th></tr>
-          ${row('💬 Texts', s => s.n)}
-          ${row('⚡ Usual reply time', s => s.med, mins)}
-          ${row('☀️ Texts first', s => s.first)}
-          ${row('🌙 Gets the last word', s => s.last)}
-          ${row('🙏 “Sorry”', s => s.sorry)}
-          ${row('❤️ “Love you”', s => s.love)}
-          ${row('📣 Check-ins', s => s.proud + s.ok)}
-          ${row('✨ Emojis', s => s.emo)}
-          ${row('🦉 3am texts', s => s.late)}
-          ${row('🥰 Fave pet name', s => s, pet)}
-        </table>
-        <h3>🥺 Who's more down bad?</h3>
-        <div class="verdict">${careLine(r, c)}</div>
-        <p class="small">Effort score ${c}–${100 - c} (${esc(r.A)}–${esc(r.B)}), from who texts more, who texts first, reply speed and check-ins.</p>
-        <h3>🎭 Your chat personalities</h3>
-        <p>${nm(r, r.A)}</p><div class="chips">${roleHTML(r.A)}</div>
-        <p>${nm(r, r.B)}</p><div class="chips">${roleHTML(r.B)}</div>
-        <h3>🌶️ Spicy weeks</h3>
-        <p>How much beef-y words (trust, lied, promise, whatever…) came up each week. ${(r.series[peak].a + r.series[peak].b) > 3 * (r.series.reduce((x, w) => x + w.a + w.b, 0) / r.series.length) ? `The week of ${D(peakDate)} got heated 🔥 You know what you did.` : 'No major beef detected 😌'}</p>
-        <div class="bars" role="img" aria-label="Weekly flashpoint words by person">${r.series.map(w => `<div title="${esc(r.A)} ${w.a} · ${esc(r.B)} ${w.b}"><i style="height:${w.a / maxH * 140}px;background:var(--a)"></i><i style="height:${w.b / maxH * 140}px;background:var(--b)"></i></div>`).join('')}</div>
-        <div class="legend"><i style="background:var(--a)"></i>${esc(r.A)}<i style="background:var(--b)"></i>${esc(r.B)}</div>
-        <h3>🗣️ Your most-used words</h3>
-        <p>${nm(r, r.A)}</p><div class="chips">${top(r.A, a)}</div>
-        <p>${nm(r, r.B)}</p><div class="chips">${top(r.B, b)}</div>
-        <h3>🧠 Timmy's take</h3>
-        <div class="verdict">${take(r, c)}</div>
-      </div>
-    </div>`;
-  const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; render(r, sample); };
+function askWho(msgs) {
+  const [a, b] = people(msgs);
+  $('#out').innerHTML = `<div class="card"><h2>Which one is you? 🙋</h2><p class="small">Timmy will score the other person.</p>
+    <div class="pick"><button type="button" data-me="${esc(a)}">${esc(a)}</button><button type="button" data-me="${esc(b)}">${esc(b)}</button></div></div>`;
+  $('#out').querySelectorAll('[data-me]').forEach(btn => btn.onclick = () => show(msgs, btn.dataset.me, btn.dataset.me === a ? b : a));
   $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
-function take(r, c) {
-  const a = r.P[r.A], b = r.P[r.B], L = [];
-  const sorryLead = share(a.sorry, b.sorry); if (a.sorry + b.sorry > 10 && Math.abs(sorryLead - .5) > .15) {
-    const p = sorryLead > .5 ? r.A : r.B; L.push(`🙏 ${esc(p)} is the sorry machine. Keeps the peace, but saying sorry isn't the same as fixing it.`); }
-  const fast = a.med < b.med ? r.A : r.B; if (Math.abs(a.med - b.med) > .7) L.push(`⚡ ${esc(fast)} replies way faster. Could be down bad, could just be chronically online 🤷`);
-  const late = share(a.late, b.late); if (a.late + b.late > 30 && Math.abs(late - .5) > .15) L.push(`🦉 ${esc(late > .5 ? r.A : r.B)} runs the 3am texts. Deep chats after midnight are never the move.`);
-  const hot = r.series.reduce((x, w) => x + w.a + w.b, 0); if (hot > 20) { const h = share(r.series.reduce((x, w) => x + w.a, 0), r.series.reduce((x, w) => x + w.b, 0)); if (Math.abs(h - .5) > .12) L.push(`🌶️ When it kicks off, it's mostly ${esc(h > .5 ? r.A : r.B)} doing the yapping.`); }
-  if (a.love + b.love > 5) L.push(`❤️ "Love you" shows up ${fmt(a.love + b.love)} times. Green flag, whatever the rest says.`);
-  if (!L.length) L.push('😌 Calm, balanced, no drama. Honestly a bit boring. Timmy approves.');
-  return L.join(' ');
+function show(msgs, me, them) {
+  const r = score(msgs, me, them), [bn, bl] = bandOf(r.sc);
+  $('#out').innerHTML = `
+    <div class="card score">
+      ${sampleMode ? '<p class="small">Example chat with made-up people.</p>' : ''}
+      <p class="small">How into you is…</p>
+      <h2>${esc(them)}</h2>
+      ${gauge(r.sc)}
+      <div class="band-name">${bn}</div>
+      <p>${bl}</p>
+      <div class="trend">${r.trend}</div>
+      <div class="row" style="justify-content:center"><button class="btn ghost" id="share" type="button">Copy my score 📋</button></div>
+      <p class="small" id="copied"></p>
+    </div>
+    <div class="lock ${unlocked ? '' : 'locked'}">
+      <div class="gate">
+        <div>Unlock the full read 🔓</div><div class="big">${PRICE}</div>
+        <p class="small">See exactly what's working and what's not, what you're doing right, and what to do next. Pay once, no subscription.</p>
+        ${PAYMENT_LINK ? `<a class="btn" href="${esc(PAYMENT_LINK)}" target="_blank" rel="noopener">Unlock for ${PRICE}</a><p class="small">After paying, drop your chat again on the page you land on.</p>`
+          : `<button class="btn" id="unlock" type="button">Unlock (demo: free) 🔓</button><p class="small">Payments aren't switched on yet.</p>`}
+      </div>
+      <div class="paid wrap">
+        <div class="card"><h2>🔍 The signs</h2>
+          <p class="small">The middle line means they're matching you. Further right means they're putting in more than you.</p>
+          ${r.sig.map(s => `<div class="sig"><span>${s.k}</span><div class="meter"><i style="width:${Math.round(s.v * 100)}%"></i><b></b></div><span>${s.v >= .58 ? '🟢' : s.v >= .42 ? '🟡' : '🔴'}</span></div>`).join('')}
+          <p class="small">Their usual reply time is ${r.T.med < 1 ? 'under a minute' : Math.round(r.T.med) + ' min'}. Yours is ${r.M.med < 1 ? 'under a minute' : Math.round(r.M.med) + ' min'}.</p>
+        </div>
+        <div class="card"><h2>💅 What you're doing right</h2><ul class="list">${wins(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="card"><h2>👉 Your next move</h2><ul class="list">${steps(r).map(x => `<li>${x}</li>`).join('')}</ul></div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="again" type="button" style="color:#fff;border-color:rgba(255,255,255,.4)">Switch who's who 🔄</button></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-90 + r.sc * 1.8}deg)`; }));
+  const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; show(msgs, me, them); };
+  $('#again').onclick = () => show(msgs, them, me);
+  $('#share').onclick = async () => {
+    const t = `Timmy says ${them.split(' ')[0]} is ${r.sc}% into me ${bn.split(' ')[0]} Check yours 👉 ${location.origin}${location.pathname}`;
+    try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied ✅ Paste it in your story.'; } catch (e) { $('#copied').textContent = t; }
+  };
+  $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-/* ---------- sample chat ---------- */
+/* ---------- sample ---------- */
 function sampleText() {
-  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
-  const A = ['Morning you x', 'How did the meeting go?', 'Sorry I was on a call', 'Proud of you!! x', 'Fancy pizza tonight?', 'Are you okay?', 'Love you x', 'Haha stop', 'On the bus now', 'What time you home?', 'Did you see that?', 'Babe that\'s amazing', 'Sorry babe, running late'];
-  const B = ['Morning babe ❤️', 'Went well I think', 'Just finished work', 'Yes pizza 🍕', 'All good x', 'Haha', 'Love you too', 'Home by 7', 'Whatever, it\'s fine', 'Sorry for earlier', 'Miss you', 'You okay?', 'Can\'t wait for the weekend 🥰'];
-  let t = new Date(2026, 5, 1, 8, 0), out = [];
-  const p2 = n => String(n).padStart(2, '0');
-  for (let d = 0; d < 120; d++) {
-    t = new Date(2026, 5, 1 + d, 7 + Math.floor(rnd() * 3), Math.floor(rnd() * 60));
-    const n = 6 + Math.floor(rnd() * (d > 70 && d < 78 ? 50 : 20)); let who = rnd() < .55 ? 'Sam' : 'Alex';
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+  const J = ['heyyy how was your day? 😊', 'omg same', 'what are you up to this weekend?', 'we should get food sometime', 'haha you\'re so funny', 'wait tell me more?', 'you free thursday? 👀', 'ngl I was thinking about you earlier', 'good morning ☀️', 'did you get home ok?'];
+  const A = ['hey!', 'it was good thanks, you?', 'not much tbh', 'yeah defo', 'haha', 'I\'m down for food', 'thursday works', 'lol stop', 'morning!', 'yeah home now x'];
+  const out = [], p2 = n => String(n).padStart(2, '0');
+  for (let d = 0; d < 40; d++) {
+    let t = new Date(2026, 9, 1 + d, 9 + Math.floor(rnd() * 10), Math.floor(rnd() * 60));
+    let who = rnd() < .62 ? 'Jordan' : 'Alex'; const n = 4 + Math.floor(rnd() * 12);
     for (let k = 0; k < n; k++) {
-      t = new Date(+t + (rnd() < .8 ? rnd() * 5 : rnd() * 180) * 6e4);
-      if (rnd() < .6) who = who === 'Sam' ? 'Alex' : 'Sam';
-      let x = (who === 'Sam' ? A : B)[Math.floor(rnd() * 13)];
-      if (d > 70 && d < 78 && rnd() < .3) x = who === 'Sam' ? 'You promised you\'d tell me' : 'I don\'t know why you don\'t trust me';
+      t = new Date(+t + (who === 'Jordan' ? rnd() * 25 : rnd() * 9) * 6e4);
+      const x = (who === 'Jordan' ? J : A)[Math.floor(rnd() * 10)];
       out.push(`[${p2(t.getDate())}/${p2(t.getMonth() + 1)}/${t.getFullYear()}, ${p2(t.getHours())}:${p2(t.getMinutes())}:00] ${who}: ${x}`);
+      if (rnd() < .65) who = who === 'Jordan' ? 'Alex' : 'Jordan';
     }
   }
   return out.join('\n');
@@ -362,19 +332,17 @@ async function handle(file) {
   $('#err').textContent = '';
   try {
     const buf = await file.arrayBuffer();
-    const isZip = new Uint8Array(buf.slice(0, 2)).join() === '80,75';
-    const text = isZip ? await readZip(buf) : new TextDecoder().decode(buf);
-    render(analyse(parse(text)), false);
-  } catch (e) { $('#err').textContent = e.message || 'Something went wrong reading that file.'; }
+    const text = new Uint8Array(buf.slice(0, 2)).join() === '80,75' ? await readZip(buf) : new TextDecoder().decode(buf);
+    chat = parse(text); sampleMode = false; askWho(chat);
+  } catch (e) { $('#err').textContent = e.message || 'Something went wrong reading that file 😵'; }
 }
 $('#file').addEventListener('change', e => e.target.files[0] && handle(e.target.files[0]));
 $('#pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
-$('#sample').addEventListener('click', () => { try { render(analyse(parse(sampleText())), true); } catch (e) { $('#err').textContent = e.message; } });
+$('#sample').addEventListener('click', () => { try { chat = parse(sampleText()); sampleMode = true; show(chat, 'Alex', 'Jordan'); } catch (e) { $('#err').textContent = e.message; } });
 const dz = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
-try { render(analyse(parse(sampleText())), true); } catch (e) {}
 }
 </script>
 </body>
