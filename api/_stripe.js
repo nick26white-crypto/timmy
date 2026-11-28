@@ -9,6 +9,9 @@ export const TIERS = {
 
 const API = 'https://api.stripe.com/v1/';
 
+// Vercel exposes secrets on process.env; Cloudflare Pages passes them per request (see functions/api/[name].js).
+export const env = k => (globalThis.__TIMMY_ENV && globalThis.__TIMMY_ENV[k]) ?? (typeof process !== 'undefined' ? process.env[k] : undefined);
+
 function form(obj, prefix = '', out = new URLSearchParams()) {
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}[${k}]` : k;
@@ -19,7 +22,7 @@ function form(obj, prefix = '', out = new URLSearchParams()) {
 }
 
 export async function stripe(path, { method = 'GET', body } = {}, fetchImpl = fetch) {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = env('STRIPE_SECRET_KEY');
   if (!key) throw Object.assign(new Error('Payments are not configured yet.'), { status: 503 });
   const res = await fetchImpl(API + path, {
     method,

@@ -2,8 +2,7 @@
 // Writes the personal part of the report with an open-source model through any OpenAI-compatible host.
 // Env on Vercel: AI_API_KEY (required), AI_BASE_URL (default Groq), AI_MODEL (default Llama 3.3 70B).
 // Nothing is stored or logged: the excerpt goes to the model and the answer comes straight back.
-import { createHash } from 'node:crypto';
-import { validSid, passStatus, stripe, send } from './_stripe.js';
+import { validSid, passStatus, stripe, send, env } from './_stripe.js';
 
 const OWNER_HASH = '1f8658feea51d964659af64a07512aa313e87fd57f9ec767de1d309c54143bed';
 const MAX_WRITES_PASS = 60;
@@ -23,7 +22,10 @@ Write exactly 4 sections, in this spirit: decoding their private language; the r
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 
 async function entitled(body) {
-  if (body.owner_code) return createHash('sha256').update(String(body.owner_code)).digest('hex') === OWNER_HASH;
+  if (body.owner_code) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(body.owner_code)));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === OWNER_HASH;
+  }
   if (!validSid(body.session_id)) return false;
   const st = await passStatus(body.session_id);
   if (!st.ok) return false;
@@ -37,19 +39,19 @@ async function entitled(body) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
-  const key = process.env.AI_API_KEY;
+  const key = env('AI_API_KEY');
   if (!key) return send(res, 503, { error: 'The AI writer isn\'t switched on yet.' });
   const body = req.body || {};
   const excerpt = clean(body.excerpt, 60000), facts = body.facts && typeof body.facts === 'object' ? JSON.stringify(body.facts).slice(0, 12000) : '{}';
   if (excerpt.length < 200) return send(res, 400, { error: 'Not enough chat to write about.' });
   try {
     if (!(await entitled(body))) return send(res, 402, { error: 'Unlock the report first 🔓' });
-    const base = (process.env.AI_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+    const base = (env('AI_BASE_URL') || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
     const r = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.AI_MODEL || 'llama-3.3-70b-versatile',
+        model: env('AI_MODEL') || 'llama-3.3-70b-versatile',
         temperature: 0.8, max_tokens: 1400,
         response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS:\n${facts}\n\nCHAT EXCERPT (oldest first):\n${excerpt}` }]
