@@ -16,7 +16,8 @@ Rules:
 - If the chat shows real distress, self-harm, threats, coercion or abuse, drop the jokes, be gentle and say it's worth talking to someone they trust; for the UK mention Refuge's free helpline (0808 2000 247) if abuse/control is present.
 - If the mode is "friend" or "family", keep it completely platonic. If anyone appears to be under 18, keep it wholesome and platonic.
 - Be honest: if the signs are weak, say so kindly. Don't flatter.
-- Weigh the WHOLE chat. The excerpt is sampled evenly across every month (see the === Month === headers) and STATS.timeline has month-by-month numbers for the entire chat. Base your read on the full arc: the last few weeks, or one dramatic week, are one part of the story, never the verdict on their own.
+- Weigh the WHOLE chat. The excerpt is sampled evenly across every month (see the === Month === headers) and STATS.timeline has the numbers for the entire chat, month by month (quarter by quarter for long chats). Base your read on the full arc: the last few weeks, or one dramatic week, are one part of the story, never the verdict on their own.
+- Each month's excerpt deliberately includes its standout exchange (a deep talk, a row, a big plan) next to everyday ones, so drama looks more common in the excerpt than it really was. Judge how often things happen from the timeline numbers, not from how many dramatic lines you see.
 Return ONLY JSON: {"title": "a witty report title using their in-jokes, max 9 words", "intro": "2-3 sentence hook", "sections": [{"emoji": "one emoji", "heading": "short punchy heading", "body": "90-140 words"}], "verdict": "one punchy closing line"}.
 Write exactly 4 sections, in this spirit: decoding their private language; the roles you each think you play vs the roles you actually play; how the vibe has changed across the whole chat, from the start through the middle to now, using the timeline numbers (the highs and the wobbles); the moments that sum this chat up, drawn from different periods, not just the latest.`;
 
@@ -108,7 +109,7 @@ export default async function handler(req, res) {
   try {
     if (!(await entitled(body))) return send(res, 402, { error: 'Unlock the report first 🔓' });
     const base = (env('AI_BASE_URL') || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
-    const build = cap => [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS (whole chat, incl. month-by-month timeline):\n${facts}\n\nCHAT EXCERPT (sampled evenly across the whole chat, oldest first):\n${fit(raw, cap)}` }];
+    const build = cap => [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS (whole chat, incl. timeline):\n${facts}\n\nCHAT EXCERPT (sampled evenly across the whole chat, oldest first):\n${fit(raw, cap)}` }];
     let { content, model } = await complete(base, key, build);
     let out = parseJSON(content);
     if (!out) throw Object.assign(new Error('Timmy lost his train of thought. Try again 🙏'), { status: 502 });

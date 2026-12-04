@@ -629,7 +629,13 @@ function more(msgs, me, them) {
     if (/\bsorry\b/i.test(x)) c.sorry++;
     if (HEAT.test(x)) c.heat++;
   });
-  X.arc = arc.filter(c => c.n).map(c => ({ month: c.k, messages: c.n, yourShare: Math.round(c.me / c.n * 100) + '%', loveYous: c.love, sweetTexts: c.sweet, sorries: c.sorry, heatedTexts: c.heat }));
+  let rows = arc.filter(c => c.n);
+  if (rows.length > 24) { // long chats: roll months into quarters so the whole history still fits
+    const q = []; rows.forEach(c => { const [mo, yr] = c.k.split(' '), k = 'Q' + (Math.floor('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mo.slice(0, 3).toLowerCase()) / 9) + 1) + ' ' + yr;
+      let z = q[q.length - 1]; if (!z || z.k !== k) { z = { k, n: 0, me: 0, love: 0, sweet: 0, sorry: 0, heat: 0 }; q.push(z); } ['n', 'me', 'love', 'sweet', 'sorry', 'heat'].forEach(f => z[f] += c[f]); });
+    rows = q;
+  }
+  X.arc = rows.map(c => `${c.k}: ${c.n} msgs, you sent ${Math.round(c.me / c.n * 100)}%, ${c.love} love-yous, ${c.sweet} sweet, ${c.sorry} sorrys, ${c.heat} heated`);
   const hw = Object.entries(X.heat), tot = hw.reduce((a, [, n]) => a + n, 0), nW = Math.max(1, Math.floor((two[two.length - 1].t - t0) / 6048e5) + 1);
   const peak = hw.sort((a, b) => b[1] - a[1])[0];
   X.heatPeak = peak && peak[1] >= 10 && peak[1] > 4 * (tot / nW) ? { t: +t0 + peak[0] * 6048e5, n: peak[1] } : null;
@@ -727,30 +733,45 @@ async function shareCard(r) {
 
 /* ---------- AI-written chapter ---------- */
 function buildExcerpt(msgs, r) {
-  // Sample the WHOLE chat: every month gets a share of the budget (half equal, half by how busy it was),
-  // filled with short runs of real back-and-forth spread evenly through the month. Key moments always go in.
+  // Sample the WHOLE chat: every month gets a share of the budget (half equal, half by how busy it was).
+  // Each month gives its standout run of back-and-forth (longer texts, feelings, plans, rows), then its stretches
+  // alternate between an everyday run and a standout run, so every period shows its real moments AND its normal vibe.
   const two = msgs.filter(m => (m.w === r.me || m.w === r.them) && !SYS.test(m.x.trim())), n = two.length;
   if (!n) return '';
   const BUDGET = 10000, SNIP = 4;
+  const KEY = /\b(love|sorry|miss(ed)?|proud|feel(s|ing)?|felt|hurt|worried|upset|angry|mad|annoyed|fair|always|never|trust|talk|future|together|move in|flat|birthday|anniversary|best|happy|sad|cry(ing)?|scared|anxious|jealous|ignor(e|ed|ing)|forgot|deserve|matter|promise|honest(ly)?|serious(ly)?|disappointed|appreciate|thank (you|u)|lucky|special|first|plans?|trip|holiday)\b/gi;
   const dt = t => t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + t.toTimeString().slice(0, 5);
-  const line = i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 140)}`;
-  const L = []; for (let i = 0; i < n; i++) L.push(line(i).length + 1);
+  const line = i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 120)}`;
+  const L = [], S = [0];
+  for (let i = 0; i < n; i++) {
+    L.push(line(i).length + 1);
+    const t = two[i].x.trim();
+    S.push(S[i] + (t.length < 4 ? 0 : Math.min(t.length, 90) / 30 + Math.min((t.match(KEY) || []).length, 3) * (t.length < 20 ? .4 : 1.5) + (HEAT.test(t) ? 1.5 : 0) + (t.includes('?') ? .5 : 0)));
+  }
+  const bestIn = (a, b) => { let bs = a, bv = -1; for (let st = a; st <= Math.max(a, b - SNIP + 1); st++) { const v = S[Math.min(n, st + SNIP)] - S[st]; if (v > bv) { bv = v; bs = st; } } return bs; };
   const near = t => { let lo = 0, hi = n - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (+two[md].t < t) lo = md + 1; else hi = md; } return lo; };
-  const must = new Set(), addRange = (a, b, k) => { for (let j = 0; j < k && a <= b; j++) must.add(Math.min(n - 1, a + Math.floor((b - a + 1) * j / k))); };
-  (r.X.firsts || []).forEach(f => { const k = near(f.t); [k - 1, k, k + 1].forEach(i => { if (i >= 0 && i < n) must.add(i); }); });
-  if (r.D && r.D.busiest && r.D.busiest.t) { const d0 = new Date(new Date(r.D.busiest.t).toDateString()).getTime(); addRange(near(d0), near(d0 + 864e5) - 1, 4); }
-  if (r.X.heatPeak) addRange(near(r.X.heatPeak.t), near(r.X.heatPeak.t + 6048e5) - 1, 6);
+  const must = new Set(), run = (st, k, b) => { for (let q = 0; q < k && st + q <= b; q++) must.add(st + q); };
+  run(0, 2, n - 1); run(Math.max(0, n - SNIP), SNIP, n - 1);
+  (r.X.firsts || []).forEach(f => run(near(f.t), 2, n - 1));
+  if (r.D && r.D.busiest && r.D.busiest.t) { const d0 = new Date(new Date(r.D.busiest.t).toDateString()).getTime(), a = near(d0), b = Math.max(a, near(d0 + 864e5) - 1); run(bestIn(a, b), SNIP, b); }
+  if (r.X.heatPeak) { const a = near(r.X.heatPeak.t), b = Math.max(a, near(r.X.heatPeak.t + 6048e5) - 1); run(bestIn(a, b), 6, b); }
   const B = [];
   two.forEach((m, i) => { const k = m.t.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); if (!B.length || B[B.length - 1].k !== k) B.push({ k, a: i, b: i }); B[B.length - 1].b = i; });
   const out = [];
   for (const bk of B) {
     const size = bk.b - bk.a + 1, budget = BUDGET * (0.5 / B.length + 0.5 * size / n);
     const base = [...must].filter(i => i >= bk.a && i <= bk.b);
-    let best = new Set(base);
+    const top = bestIn(bk.a, bk.b), add = (sel, st) => { for (let q = 0; q < SNIP && st + q <= bk.b; q++) sel.add(st + q); };
+    let best = new Set(base), used = base.reduce((t, i) => t + L[i], 0);
+    for (let q = 0; q < SNIP && top + q <= bk.b; q++) { if (q && used + L[top + q] > budget) break; best.add(top + q); used += L[top + q]; } // tiny budgets still get a bit of the standout
     for (let s = 1; s <= Math.max(1, Math.floor(size / SNIP)); s++) {
-      const sel = new Set(base);
-      for (let j = 0; j < s; j++) { const st = bk.a + Math.floor(Math.max(0, size - SNIP) * (s === 1 ? .5 : j / (s - 1))); for (let q = 0; q < SNIP; q++) if (st + q <= bk.b) sel.add(st + q); }
-      if ([...sel].reduce((a, i) => a + L[i], 0) > budget) break;
+      const sel = new Set(base), k = s - 1;
+      add(sel, top); // the month's standout exchange always goes in
+      for (let j = 0; j < k; j++) {
+        const a = bk.a + Math.floor(size * j / k), b = Math.max(a, bk.a + Math.floor(size * (j + 1) / k) - 1);
+        add(sel, j % 2 ? bestIn(a, b) : Math.max(a, (a + b - SNIP + 1) >> 1)); // then alternate: an everyday run, a standout run
+      }
+      if ([...sel].reduce((t, i) => t + L[i], 0) > budget) break;
       best = sel;
     }
     const idx = [...best].sort((x, y) => x - y);
