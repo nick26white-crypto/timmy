@@ -16,20 +16,21 @@ Rules:
 - If the chat shows real distress, self-harm, threats, coercion or abuse, drop the jokes, be gentle and say it's worth talking to someone they trust; for the UK mention Refuge's free helpline (0808 2000 247) if abuse/control is present.
 - If the mode is "friend" or "family", keep it completely platonic. If anyone appears to be under 18, keep it wholesome and platonic.
 - Be honest: if the signs are weak, say so kindly. Don't flatter.
+- Weigh the WHOLE chat. The excerpt is sampled evenly across every month (see the === Month === headers) and STATS.timeline has month-by-month numbers for the entire chat. Base your read on the full arc: the last few weeks, or one dramatic week, are one part of the story, never the verdict on their own.
 Return ONLY JSON: {"title": "a witty report title using their in-jokes, max 9 words", "intro": "2-3 sentence hook", "sections": [{"emoji": "one emoji", "heading": "short punchy heading", "body": "90-140 words"}], "verdict": "one punchy closing line"}.
-Write exactly 4 sections, in this spirit: decoding their private language; the roles you each think you play vs the roles you actually play; how the vibe has changed over time (the highs and the wobbles); the moment(s) that sum this chat up.`;
+Write exactly 4 sections, in this spirit: decoding their private language; the roles you each think you play vs the roles you actually play; how the vibe has changed across the whole chat, from the start through the middle to now, using the timeline numbers (the highs and the wobbles); the moments that sum this chat up, drawn from different periods, not just the latest.`;
 
 
 // Free AI tiers cap tokens per minute (Groq's free tier: 8,000), so the excerpt is trimmed to ~3,500 tokens.
-const EXCERPT_CHARS = 12000;
+const EXCERPT_CHARS = 10000;
 function fit(text, cap) {
   const lines = text.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').split('\n').map(l => l.slice(0, 180)).filter(Boolean);
   if (lines.join('\n').length <= cap) return lines.join('\n');
-  const head = lines.slice(0, 10), tail = lines.slice(-40), mid = lines.slice(10, -40);
-  let keep = mid, step = 1;
-  while ([...head, ...keep, ...tail].join('\n').length > cap && step < 50) { step++; keep = mid.filter((_, i) => i % step === 0); }
-  let out = [...head, ...keep, ...tail].join('\n');
-  return out.length > cap ? out.slice(out.length - cap) : out;
+  // thin out evenly across every month (never just chop the start or the end); month headers always stay
+  const head = l => l.startsWith('=== ');
+  let kept = lines;
+  for (let step = 2; kept.join('\n').length > cap && step < 80; step++) { let c = 0; kept = lines.filter(l => head(l) || l === '…' || c++ % step === 0); }
+  return kept.join('\n').slice(0, cap);
 }
 const BUSY = 'Timmy\'s a bit overloaded right now 😮‍💨 Give it a minute and tap Try again.';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,8 +53,8 @@ async function call(base, key, model, messages, json, reason = true) {
   const d = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, d, retryAfter: parseFloat(r.headers.get('retry-after') || '0') || 0 };
 }
-async function complete(base, key, messages) {
-  let model = chosenModel || env('AI_MODEL') || PREFERRED[0];
+async function complete(base, key, build) {
+  let model = chosenModel || env('AI_MODEL') || PREFERRED[0], cap = EXCERPT_CHARS, messages = build(cap);
   for (let attempt = 0; attempt < 4; attempt++) {
     let r = await call(base, key, model, messages, true);
     if (!r.ok && /response_format|json/i.test(r.d?.error?.message || '')) r = await call(base, key, model, messages, false);
@@ -61,7 +62,7 @@ async function complete(base, key, messages) {
     if (r.ok) { chosenModel = model; return { content: r.d.choices?.[0]?.message?.content || '', model }; }
     const msg = r.d?.error?.message || '';
     if (/too large|reduce your message|context length|maximum context/i.test(msg)) {
-      const u = messages[1]; u.content = u.content.slice(0, Math.floor(u.content.length * 0.6)); continue;
+      cap = Math.floor(cap * 0.6); messages = build(cap); continue;
     }
     if (r.status === 429) { const wait = Math.min(r.retryAfter || 8, 20); if (attempt < 2) { await sleep(wait * 1000); continue; } throw Object.assign(new Error(BUSY), { status: 503 }); }
     if (/model|not found|does not exist|decommission|deprecat/i.test(msg) || r.status === 404) {
@@ -102,13 +103,13 @@ export default async function handler(req, res) {
   const key = env('AI_API_KEY');
   if (!key) return send(res, 503, { error: 'The AI writer isn\'t switched on yet.' });
   const body = req.body || {};
-  const excerpt = fit(String(body.excerpt ?? ''), EXCERPT_CHARS), facts = body.facts && typeof body.facts === 'object' ? JSON.stringify(body.facts).slice(0, 3000) : '{}';
-  if (excerpt.length < 200) return send(res, 400, { error: 'Not enough chat to write about.' });
+  const raw = String(body.excerpt ?? '').slice(0, 60000), facts = body.facts && typeof body.facts === 'object' ? JSON.stringify(body.facts).slice(0, 4500) : '{}';
+  if (raw.length < 200) return send(res, 400, { error: 'Not enough chat to write about.' });
   try {
     if (!(await entitled(body))) return send(res, 402, { error: 'Unlock the report first 🔓' });
     const base = (env('AI_BASE_URL') || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
-    const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS:\n${facts}\n\nCHAT EXCERPT (oldest first):\n${excerpt}` }];
-    let { content, model } = await complete(base, key, messages);
+    const build = cap => [{ role: 'system', content: SYSTEM }, { role: 'user', content: `STATS (whole chat, incl. month-by-month timeline):\n${facts}\n\nCHAT EXCERPT (sampled evenly across the whole chat, oldest first):\n${fit(raw, cap)}` }];
+    let { content, model } = await complete(base, key, build);
     let out = parseJSON(content);
     if (!out) throw Object.assign(new Error('Timmy lost his train of thought. Try again 🙏'), { status: 502 });
     const sections = Array.isArray(out.sections) ? out.sections.slice(0, 5).map(s => ({ emoji: clean(s.emoji, 8), heading: clean(s.heading, 90), body: clean(s.body, 1400) })) : [];

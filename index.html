@@ -617,6 +617,19 @@ function more(msgs, me, them) {
     if (/^(k|ok|okay|kk|ye|yeah|yep|sure|fine|cool|lol|haha)\.?$/i.test(x)) X.oneword[m.w]++;
   });
   X.firsts.sort((a, b) => a.t - b.t);
+  // month-by-month picture of the WHOLE chat, so the AI writer weighs every period, not just the last few weeks
+  const arc = [];
+  two.forEach(m => {
+    const k = m.t.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    let c = arc[arc.length - 1]; if (!c || c.k !== k) { c = { k, n: 0, me: 0, love: 0, sweet: 0, sorry: 0, heat: 0 }; arc.push(c); }
+    const x = m.x.trim(); if (SYS.test(x)) return;
+    c.n++; if (m.w === me) c.me++;
+    if (/\b(i )?love (you|u|ya)\b|\bily\b/i.test(x)) c.love++;
+    if (AFF.test(x)) c.sweet++;
+    if (/\bsorry\b/i.test(x)) c.sorry++;
+    if (HEAT.test(x)) c.heat++;
+  });
+  X.arc = arc.filter(c => c.n).map(c => ({ month: c.k, messages: c.n, yourShare: Math.round(c.me / c.n * 100) + '%', loveYous: c.love, sweetTexts: c.sweet, sorries: c.sorry, heatedTexts: c.heat }));
   const hw = Object.entries(X.heat), tot = hw.reduce((a, [, n]) => a + n, 0), nW = Math.max(1, Math.floor((two[two.length - 1].t - t0) / 6048e5) + 1);
   const peak = hw.sort((a, b) => b[1] - a[1])[0];
   X.heatPeak = peak && peak[1] >= 10 && peak[1] > 4 * (tot / nW) ? { t: +t0 + peak[0] * 6048e5, n: peak[1] } : null;
@@ -714,24 +727,44 @@ async function shareCard(r) {
 
 /* ---------- AI-written chapter ---------- */
 function buildExcerpt(msgs, r) {
-  const two = msgs.filter(m => (m.w === r.me || m.w === r.them) && !SYS.test(m.x.trim())), n = two.length, pick = new Set();
-  const add = i => { if (i >= 0 && i < n) pick.add(i); };
-  for (let i = 0; i < 12; i++) add(i);
-  for (let i = n - 45; i < n; i++) add(i);
-  const near = t => { let lo = 0, hi = n - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (+two[md].t < t) lo = md + 1; else hi = md; } return lo; };
-  (r.X.firsts || []).forEach(f => { const k = near(f.t); for (let j = -2; j <= 2; j++) add(k + j); });
-  const span = (t, len) => { const a = near(t), b = near(t + len); for (let j = 0; j < 25 && a < b; j++) add(a + Math.floor((b - a) * j / 25)); };
-  if (r.D.busiest) span(new Date(new Date(r.D.busiest.t).toDateString()).getTime(), 864e5);
-  if (r.X.heatPeak) span(r.X.heatPeak.t, 6048e5);
-  const quota = Math.max(0, 230 - pick.size); for (let j = 0; j < quota; j++) add(Math.floor(n * j / Math.max(quota, 1)));
+  // Sample the WHOLE chat: every month gets a share of the budget (half equal, half by how busy it was),
+  // filled with short runs of real back-and-forth spread evenly through the month. Key moments always go in.
+  const two = msgs.filter(m => (m.w === r.me || m.w === r.them) && !SYS.test(m.x.trim())), n = two.length;
+  if (!n) return '';
+  const BUDGET = 10000, SNIP = 4;
   const dt = t => t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + t.toTimeString().slice(0, 5);
-  return [...pick].sort((a, b) => a - b).map(i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 170)}`).join('\n').slice(-12500);
+  const line = i => `[${dt(two[i].t)}] ${two[i].w === r.me ? r.me + ' (you)' : r.them}: ${two[i].x.replace(/<this message was edited>/ig, '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim().slice(0, 140)}`;
+  const L = []; for (let i = 0; i < n; i++) L.push(line(i).length + 1);
+  const near = t => { let lo = 0, hi = n - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (+two[md].t < t) lo = md + 1; else hi = md; } return lo; };
+  const must = new Set(), addRange = (a, b, k) => { for (let j = 0; j < k && a <= b; j++) must.add(Math.min(n - 1, a + Math.floor((b - a + 1) * j / k))); };
+  (r.X.firsts || []).forEach(f => { const k = near(f.t); [k - 1, k, k + 1].forEach(i => { if (i >= 0 && i < n) must.add(i); }); });
+  if (r.D && r.D.busiest && r.D.busiest.t) { const d0 = new Date(new Date(r.D.busiest.t).toDateString()).getTime(); addRange(near(d0), near(d0 + 864e5) - 1, 4); }
+  if (r.X.heatPeak) addRange(near(r.X.heatPeak.t), near(r.X.heatPeak.t + 6048e5) - 1, 6);
+  const B = [];
+  two.forEach((m, i) => { const k = m.t.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); if (!B.length || B[B.length - 1].k !== k) B.push({ k, a: i, b: i }); B[B.length - 1].b = i; });
+  const out = [];
+  for (const bk of B) {
+    const size = bk.b - bk.a + 1, budget = BUDGET * (0.5 / B.length + 0.5 * size / n);
+    const base = [...must].filter(i => i >= bk.a && i <= bk.b);
+    let best = new Set(base);
+    for (let s = 1; s <= Math.max(1, Math.floor(size / SNIP)); s++) {
+      const sel = new Set(base);
+      for (let j = 0; j < s; j++) { const st = bk.a + Math.floor(Math.max(0, size - SNIP) * (s === 1 ? .5 : j / (s - 1))); for (let q = 0; q < SNIP; q++) if (st + q <= bk.b) sel.add(st + q); }
+      if ([...sel].reduce((a, i) => a + L[i], 0) > budget) break;
+      best = sel;
+    }
+    const idx = [...best].sort((x, y) => x - y);
+    if (!idx.length) continue;
+    out.push(`=== ${bk.k} · ${size} messages ===`);
+    idx.forEach((i, z) => { if (z && i !== idx[z - 1] + 1) out.push('…'); out.push(line(i)); });
+  }
+  return out.join('\n');
 }
 function buildFacts(r) {
   const D = r.D, P = p => ({ words: D.p[p].words, catchphrases: D.p[p].phrTop, laugh: D.p[p].laughTop, kissRate: D.p[p].xRate + '%', late: D.p[p].late, sorry: D.p[p].sorry, personality: archetype(r, p)[0] });
   return { mode: MODE, you: r.me, them: r.them, score: r.sc, band: bandOf(r.sc)[0], trend: r.trend, messages: D.total, daysTalked: D.dayCount,
     sharedWords: D.dict, petNames: { them: r.E.petTop.them, you: r.E.petTop.me }, firsts: (r.X.firsts || []).map(f => ({ what: f.l, by: f.w, when: dShort(f.t) })),
-    heatedWeek: r.X.heatPeak ? dShort(r.X.heatPeak.t) : null, flags: flags(r), [r.me]: P(r.me), [r.them]: P(r.them) };
+    heatedWeek: r.X.heatPeak ? dShort(r.X.heatPeak.t) : null, flags: flags(r), [r.me]: P(r.me), [r.them]: P(r.them), timeline: r.X.arc || [] };
 }
 const SAMPLE_AI = { title: 'Thursday Pizza & the Cutie Clause', intro: 'Timmy read every message between Alex and Jordan and, lowkey, this is a slow-burn rom-com. Jordan is running the show and Alex is pretending to be chill. Spoiler: nobody is chill.', sections: [
   { emoji: '🗣️', heading: 'Decoding the “heyyy” dialect', body: 'Jordan doesn\'t say hello, Jordan says “heyyy”, with three y\'s minimum. That\'s not a greeting, it\'s a vibe check. Alex replies with “hey!” and a single exclamation mark, which in this chat is basically a love letter. Then there\'s “cutie”, deployed by Jordan with the confidence of someone who already knows the answer. The way Alex keeps answering “lol stop” and then… not making them stop? Telling.' },
