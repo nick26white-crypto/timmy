@@ -635,7 +635,7 @@ function more(msgs, me, them) {
       let z = q[q.length - 1]; if (!z || z.k !== k) { z = { k, n: 0, me: 0, love: 0, sweet: 0, sorry: 0, heat: 0 }; q.push(z); } ['n', 'me', 'love', 'sweet', 'sorry', 'heat'].forEach(f => z[f] += c[f]); });
     rows = q;
   }
-  X.arc = rows.map(c => `${c.k}: ${c.n} msgs, you sent ${Math.round(c.me / c.n * 100)}%, ${c.love} love-yous, ${c.sweet} sweet, ${c.sorry} sorrys, ${c.heat} heated`);
+  X.arc = rows.map(c => `${c.k}: ${c.n} msgs, ${me} sent ${Math.round(c.me / c.n * 100)}%, ${c.love} love-yous, ${c.sweet} sweet, ${c.sorry} sorrys, ${c.heat} heated`);
   const hw = Object.entries(X.heat), tot = hw.reduce((a, [, n]) => a + n, 0), nW = Math.max(1, Math.floor((two[two.length - 1].t - t0) / 6048e5) + 1);
   const peak = hw.sort((a, b) => b[1] - a[1])[0];
   X.heatPeak = peak && peak[1] >= 10 && peak[1] > 4 * (tot / nW) ? { t: +t0 + peak[0] * 6048e5, n: peak[1] } : null;
